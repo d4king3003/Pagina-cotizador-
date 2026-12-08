@@ -2,16 +2,16 @@
 /* Llenar Monge: llena la Solicitud electrónica ADQ SV (Microsoft Forms) con los datos del panel.
    Los datos llegan en el enlace (#tvs=…) que abre el panel, o copiados al portapapeles.
    Nunca toca el botón Enviar: al terminar, el vendedor revisa y envía. */
+if(!/(^|\.)forms\.(cloud\.microsoft|office\.com)$/.test(location.hostname)){alert('Este botón se usa en la página del formulario de Monge, no aquí.\n\nEn el panel tocá «Monge» en el crédito: se abre el formulario de Monge en otra pestaña. Ahí tocá «Llenar Monge» y se llena solo.');return;}
 const K='tvsMonge',sleep=ms=>new Promise(r=>setTimeout(r,ms));
 const pick=t=>{const m=String(t||'').match(/tvs=([A-Za-z0-9_-]+)/);return m?m[1]:'';};
 let raw=pick(location.hash);
 try{if(raw)sessionStorage.setItem(K,raw);else raw=sessionStorage.getItem(K)||'';}catch(e){}
 if(!raw){try{raw=pick(await navigator.clipboard.readText());}catch(e){}}
-if(!raw)raw=pick(prompt('Pegá aquí (Ctrl+V) los datos copiados con «Llenar formulario Monge» en el panel:'));
 const box=document.getElementById('tvs-monge')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'tvs-monge'}));
 box.style.cssText='position:fixed;z-index:99999;left:50%;top:14px;transform:translateX(-50%);max-width:min(560px,92vw);background:#16213e;color:#fff;font:15px/1.4 system-ui,sans-serif;padding:12px 16px;border-radius:12px;box-shadow:0 8px 30px rgba(0,0,0,.3)';
 const say=(t,bad)=>{box.style.background=bad?'#9b1c1c':'#16213e';box.textContent=t;};
-if(!raw){say('No hay datos del panel. En el panel tocá «Llenar formulario Monge» y volvé a tocar este botón.',true);return;}
+if(!raw){say('No hay datos del cliente. Abrí este formulario desde el panel con el botón «Monge» del crédito y ahí tocá «Llenar Monge».',true);return;}
 let data;try{const b=atob(raw.replace(/-/g,'+').replace(/_/g,'/'));data=JSON.parse(decodeURIComponent(b.split('').map(c=>'%'+c.charCodeAt(0).toString(16).padStart(2,'0')).join('')));}catch(e){say('Los datos del panel no se pudieron leer. Volvé a copiarlos.',true);return;}
 const N=s=>String(s??'').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9]/gi,'').toLowerCase();
 const setVal=(el,v,keep)=>{el.focus();const proto=el.tagName==='TEXTAREA'?HTMLTextAreaElement.prototype:HTMLInputElement.prototype;Object.getOwnPropertyDescriptor(proto,'value').set.call(el,v);el.dispatchEvent(new Event('input',{bubbles:true}));if(!keep)el.blur();};
