@@ -145,6 +145,10 @@ delivery_docs['layouts']['placa']=json.loads((DLV/'placa-layout.json').read_text
 delivery_docs['images']={k:['data:image/jpeg;base64,'+base64.b64encode((DLV/n).read_bytes()).decode() for n in delivery_docs['layouts'][k]['images']] for k in ('carta','matricula','exoneracion','placa')}
 credit_docs+='\n'+(ROOT/'src/dui-docs.js').read_text()
 credit_docs+='\n'+(ROOT/'src/delivery-docs.js').read_text().replace('/*DELIVERY_DOCS*/null',json.dumps(delivery_docs,separators=(',',':'),ensure_ascii=False)).replace('/*SV_MUNICIPIOS*/null',(ROOT/'data/sv-municipios.json').read_text().strip())
+# Crédito Flexi Cuotas: fondo de la Adenda y logo del precalificador
+FLX=ROOT/'assets/flexi'
+flexi_assets={'adenda':'data:image/jpeg;base64,'+base64.b64encode((FLX/'adenda-fondo.jpg').read_bytes()).decode(),'logo':'data:image/png;base64,'+base64.b64encode((FLX/'flexi-logo.png').read_bytes()).decode()}
+credit_docs+='\n'+(ROOT/'src/flexi-docs.js').read_text().replace('/*FLEXI_ASSETS*/null',json.dumps(flexi_assets))
 # Lector de capturas (OCR) sin internet: se guarda como texto y solo se usa al pegar una captura de SAP.
 OCR=ROOT/'src/vendor/ocr'
 ocr_tags=''.join(f'<script type="text/plain" id="{i}">'+base64.b64encode((OCR/n).read_bytes()).decode()+'</script>' for i,n in (('tvs-ocr-worker','worker.min.js'),('tvs-ocr-core','tesseract-core-simd-lstm.wasm.js'),('tvs-ocr-eng','eng.traineddata.gz')))

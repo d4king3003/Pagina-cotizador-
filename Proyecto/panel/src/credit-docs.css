@@ -122,3 +122,10 @@ html[data-theme=dark] .delivery-form input.delivery-filled{background:#1b2d27}
 .dui-status.bad{color:var(--red)}
 .dui-status .text-button{margin-left:6px;font-size:12.5px}
 @media(max-width:650px){.dui-paste{grid-template-columns:1fr 1fr}.dui-help{grid-column:1/-1}}
+
+/* Crédito Flexi Cuotas */
+.flexi-calc{margin:0;font-size:.9rem;color:var(--muted,#667);}
+.flexi-preview{margin-top:16px;border:1px solid var(--line,#e2e2e2);border-radius:10px;padding:8px;background:#fff;overflow:auto;}
+.flexi-preview canvas{display:block;width:100%;max-width:750px;height:auto;margin:0 auto;}
+.pdf-viewer-body.flexi-manual{display:flex;align-items:center;justify-content:center;overflow:auto;background:#f4f4f4;}
+.pdf-viewer-body.flexi-manual img{max-width:100%;height:auto;}

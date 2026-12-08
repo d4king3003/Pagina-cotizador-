@@ -22,7 +22,7 @@ async function duiSave(){
 }
 
 /* ---------- Formulario activo ---------- */
-const duiFormEl=()=>$('credit-form')||$('delivery-form');
+const duiFormEl=()=>$('credit-form')||$('delivery-form')||$('flexi-form');
 function duiStatus(msg,bad=false,actions=''){
  const box=$('dui-status');if(!box)return;
  box.innerHTML=esc(msg)+actions;box.hidden=!msg;box.classList.toggle('bad',!!bad);
@@ -392,7 +392,7 @@ document.addEventListener('paste',async e=>{
  if(form.id==='delivery-form'&&e.target.closest?.('#delivery-sap'))return;
  e.preventDefault();e.stopImmediatePropagation();
  const slot=e.target.closest?.('[data-dui-slot]')?.dataset.duiSlot||'';
- if(form.id==='credit-form'||slot||e.target.closest?.('#dui-block')){duiHandleImage(file,slot);return;}
+ if(form.id!=='delivery-form'||slot||e.target.closest?.('#dui-block')){duiHandleImage(file,slot);return;}
  duiStatus('Revisando la imagen…');
  try{
   const read=await duiRead(file,m=>duiStatus(m));
@@ -407,7 +407,7 @@ document.addEventListener('change',e=>{
  const side=e.target.dataset?.duiFile;
  if(side&&e.target.files?.[0]){duiHandleImage(e.target.files[0],side);e.target.value='';}
 });
-document.addEventListener('input',e=>{if(e.target.name==='dui'&&e.target.closest?.('#credit-form,#delivery-form')){if(duiState.front||duiState.back)duiSave();else duiReloadFromField();}});
+document.addEventListener('input',e=>{if(e.target.name==='dui'&&e.target.closest?.('#credit-form,#delivery-form,#flexi-form')){if(duiState.front||duiState.back)duiSave();else duiReloadFromField();}});
 document.addEventListener('change',e=>{if(e.target.name==='creditId'&&e.target.closest?.('#delivery-form'))setTimeout(duiReloadFromField,50);});
 document.addEventListener('dragover',e=>{const z=e.target.closest?.('#dui-paste');if(z){e.preventDefault();z.classList.add('drag');}});
 document.addEventListener('dragleave',e=>{e.target.closest?.('#dui-paste')?.classList.remove('drag');});
