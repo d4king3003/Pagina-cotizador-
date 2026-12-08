@@ -129,3 +129,15 @@ html[data-theme=dark] .delivery-form input.delivery-filled{background:#1b2d27}
 .flexi-preview canvas{display:block;width:100%;max-width:750px;height:auto;margin:0 auto;}
 .pdf-viewer-body.flexi-manual{display:flex;align-items:center;justify-content:center;overflow:auto;background:#f4f4f4;}
 .pdf-viewer-body.flexi-manual img{max-width:100%;height:auto;}
+.flexi-refs .credit-ref{grid-template-columns:20px minmax(0,2fr) minmax(0,1fr) minmax(0,1.2fr)}
+.flexi-refs .credit-ref input:nth-child(2){grid-column:auto}
+@media (max-width:760px){
+  .flexi-refs .credit-ref{grid-template-columns:18px minmax(0,1fr) minmax(0,1fr)}
+  .flexi-refs .credit-ref input:nth-child(2){grid-column:2/4}
+  .flexi-refs .credit-ref select{grid-column:2/3}
+  .flexi-refs .credit-ref input:nth-child(4){grid-column:3/4}
+}
+.monge-install{margin:0 24px 14px;padding:10px 14px;border:1px dashed var(--line,#ddd);border-radius:10px;background:var(--soft,#f7f7f7)}
+.monge-install summary{cursor:pointer;font-weight:650}
+.monge-install ol{margin:10px 0 6px 20px;display:grid;gap:6px}
+.monge-install .monge-bookmarklet{cursor:grab;margin-left:6px}

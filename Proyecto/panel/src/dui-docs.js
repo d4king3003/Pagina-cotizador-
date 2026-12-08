@@ -298,10 +298,11 @@ function duiApply(found,overwrite=false){
  const form=duiFormEl();if(!form)return {filled:[],diff:[]};
  const vals={...found};
  if(form.id==='credit-form'){delete vals.age;delete vals.occupation;delete vals.departamento;delete vals.municipio;}
- else{delete vals.address;if(vals.birth)vals.age=duiAge(vals.birth);delete vals.birth;delete vals.sex;}
+ else{if(form.id!=='flexi-form')delete vals.address;if(vals.birth)vals.age=duiAge(vals.birth);delete vals.birth;delete vals.sex;}
  const filled=[],diff=[];
- for(const [k,v] of Object.entries(vals)){
+ for(let [k,v] of Object.entries(vals).sort(([a],[b])=>(b==='departamento')-(a==='departamento'))){
   if(!v)continue;
+  const sel=form.elements[k];if(sel?.tagName==='SELECT'){const o=[...sel.options].find(o=>o.value&&duiPlain(o.value).replace(/\W/g,'')===duiPlain(v).replace(/\W/g,''));if(!o)continue;v=o.value;}
   if(k==='sex'){const r=form.querySelector(`input[name="sex"][value="${v}"]`),cur=form.querySelector('input[name="sex"]:checked');if(r&&(!cur||overwrite)){r.checked=true;filled.push(k);}else if(cur&&cur.value!==v)diff.push(k);continue;}
   const el=form.elements[k];if(!el||el.type==='radio')continue;
   const cur=String(el.value||'').trim();
@@ -427,4 +428,4 @@ document.addEventListener('click',async e=>{
 // Al cerrar el formulario se limpian las fotos en memoria
 document.addEventListener('close',e=>{if(e.target===$('modal'))duiState={front:null,back:null,key:'',form:''};},true);
 // Para las pruebas automáticas
-globalThis.__duiTest={read:duiRead,parse:t=>duiMerge(duiParseAll(String(t).split('\n\u0000'))),crop:duiCropLoop,canvas:duiCanvas,blob:duiCanvasBlob,score:duiScore,ocr:()=>ocrWorker()};
+globalThis.__duiTest={read:duiRead,apply:duiApply,parse:t=>duiMerge(duiParseAll(String(t).split('\n\u0000'))),crop:duiCropLoop,canvas:duiCanvas,blob:duiCanvasBlob,score:duiScore,ocr:()=>ocrWorker()};

@@ -148,7 +148,12 @@ credit_docs+='\n'+(ROOT/'src/delivery-docs.js').read_text().replace('/*DELIVERY_
 # Crédito Flexi Cuotas: fondo de la Adenda y logo del precalificador
 FLX=ROOT/'assets/flexi'
 flexi_assets={'adenda':'data:image/jpeg;base64,'+base64.b64encode((FLX/'adenda-fondo.jpg').read_bytes()).decode(),'logo':'data:image/png;base64,'+base64.b64encode((FLX/'flexi-logo.png').read_bytes()).decode()}
-credit_docs+='\n'+(ROOT/'src/flexi-docs.js').read_text().replace('/*FLEXI_ASSETS*/null',json.dumps(flexi_assets))
+# Botón «Llenar Monge» (favorito de Chrome) con el llenador de la solicitud electrónica de Monge
+from urllib.parse import quote
+filler=re.sub(r'/\*[\s\S]*?\*/','',(ROOT/'src/monge-filler.js').read_text())
+filler=''.join(line.strip() for line in filler.splitlines())
+monge_bm='javascript:'+quote(filler,safe="()!*',;:=+-_./~[]{}?&$@<>|^")
+credit_docs+='\n'+(ROOT/'src/flexi-docs.js').read_text().replace('/*FLEXI_ASSETS*/null',json.dumps(flexi_assets)).replace('/*MONGE_FORM*/null',(ROOT/'data/monge-form.json').read_text().strip()).replace("/*MONGE_BOOKMARKLET*/''",json.dumps(monge_bm))
 # Lector de capturas (OCR) sin internet: se guarda como texto y solo se usa al pegar una captura de SAP.
 OCR=ROOT/'src/vendor/ocr'
 ocr_tags=''.join(f'<script type="text/plain" id="{i}">'+base64.b64encode((OCR/n).read_bytes()).decode()+'</script>' for i,n in (('tvs-ocr-worker','worker.min.js'),('tvs-ocr-core','tesseract-core-simd-lstm.wasm.js'),('tvs-ocr-eng','eng.traineddata.gz')))

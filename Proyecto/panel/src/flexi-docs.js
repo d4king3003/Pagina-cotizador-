@@ -2,13 +2,20 @@
    La Adenda (autorización de compartir información) con su formato original y la imagen del
    precalificador de la hoja EVALUACION del Excel de Flexi Cuotas, que se envía a la financiera. */
 const FLEXI_ASSETS=/*FLEXI_ASSETS*/null;
-const FLEXI_TEXT=['creditId','name','dui','authorize','adendaDate','distribuidor','asesor','correo','model','year','months','notes'];
-const FLEXI_DEFAULTS={distribuidor:'TVS SAN MIGUEL',correo:'oscar.campos@tvs.com.sv',notes:'PRECALIFICACION'};
+// Solicitud electrónica ADQ SV de Grupo Monge (Microsoft Forms): preguntas y listas del formulario
+const MONGE=/*MONGE_FORM*/null;
+const MONGE_BOOKMARKLET=/*MONGE_BOOKMARKLET*/'';
+const FLEXI_TEXT=['creditId','name','dui','authorize','adendaDate','distribuidor','asesor','correo','model','year','months','notes',
+ 'phone','phoneHome','phoneWork','email','departamento','municipio','colonia','address','cargo','company','sucursal','vendorDui'];
+const FLEXI_REF_COUNT=4;
+const FLEXI_DEFAULTS={distribuidor:'TVS SAN MIGUEL',correo:'oscar.campos@tvs.com.sv',notes:'PRECALIFICACION',sucursal:'TVS SAN MIGUEL'};
 let flexiDraft=null;
 
+function flexiBlankRefs(){return Array.from({length:FLEXI_REF_COUNT},()=>({name:'',rel:'',phone:''}));}
 function emptyFlexi(){
  const last=[...(db.flexiForms||[])].sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)))[0];
- return {id:'',creditId:'',name:'',dui:'',authorize:'si',adendaDate:today(),distribuidor:last?.distribuidor||FLEXI_DEFAULTS.distribuidor,asesor:last?.asesor||String(db.settings.advisor||'DANIEL CAMPOS').toUpperCase(),correo:last?.correo||FLEXI_DEFAULTS.correo,model:'',year:'',price:null,down:null,months:'36',notes:FLEXI_DEFAULTS.notes,createdAt:'',updatedAt:''};
+ return {id:'',creditId:'',name:'',dui:'',authorize:'si',adendaDate:today(),distribuidor:last?.distribuidor||FLEXI_DEFAULTS.distribuidor,asesor:last?.asesor||String(db.settings.advisor||'DANIEL CAMPOS').toUpperCase(),correo:last?.correo||FLEXI_DEFAULTS.correo,model:'',year:'',price:null,down:null,months:'36',notes:FLEXI_DEFAULTS.notes,
+  phone:'',phoneHome:'',phoneWork:'',email:'',departamento:'',municipio:'',colonia:'',address:'',cargo:'',company:'',sucursal:last?.sucursal||FLEXI_DEFAULTS.sucursal,vendorDui:last?.vendorDui||'',refs:flexiBlankRefs(),createdAt:'',updatedAt:''};
 }
 function flexiNum(v){return v===null||v===undefined||v===''?null:Number(v);}
 function flexiCalc(f){
@@ -22,7 +29,8 @@ function validateFlexiForms(v){
  const ids=new Set(),str=(s,max)=>typeof s==='string'&&s.length<=max,num=n=>n===null||(typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=1e10);
  for(const f of v.flexiForms){
   if(!f||typeof f.id!=='string'||!/^[\w-]{1,100}$/.test(f.id)||ids.has(f.id))throw new Error('Hay un crédito Flexi Cuotas sin identificador válido o repetido.');ids.add(f.id);
-  if(FLEXI_TEXT.some(k=>!str(f[k],300))||!num(f.price)||!num(f.down))throw new Error('Hay un crédito Flexi Cuotas con datos inválidos.');
+  if(FLEXI_TEXT.some(k=>f[k]!==undefined&&!str(f[k],300))||!num(f.price)||!num(f.down))throw new Error('Hay un crédito Flexi Cuotas con datos inválidos.');
+  if(f.refs!==undefined&&(!Array.isArray(f.refs)||f.refs.length>FLEXI_REF_COUNT||f.refs.some(r=>!r||!str(r.name,150)||!str(r.rel,60)||!str(r.phone,50))))throw new Error('Hay un crédito Flexi Cuotas con referencias inválidas.');
  }
 }
 validateCreditForms=(base=>v=>{base(v);validateFlexiForms(v);})(validateCreditForms);
@@ -30,43 +38,68 @@ validateCreditForms=(base=>v=>{base(v);validateFlexiForms(v);})(validateCreditFo
 /* ---------- Panel ---------- */
 function flexiPanel(){
  const list=[...(db.flexiForms||[])].sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)));
- const rows=list.map(f=>{const c=flexiCalc(f);return `<tr><td><strong>${esc(f.name||'Sin nombre')}</strong><small>DUI ${esc(f.dui||'—')} · ${esc(fmtDate(String(f.updatedAt).slice(0,10)))}</small></td><td>${f.model?esc(f.model):'<span class="subtext">Sin moto</span>'}<small>${c.price?'$'+creditMoney(c.price)+' · prima $'+creditMoney(c.down||0):'Sin precio'}</small></td><td>${c.finance!==null?'$'+creditMoney(c.finance)+'<small>'+esc(f.months||'—')+' meses</small>':'—'}</td><td><div class="table-actions credit-pdf-actions"><button class="btn" data-action="flexi-adenda" data-id="${esc(f.id)}">Adenda</button><button class="btn" data-action="flexi-copy" data-id="${esc(f.id)}" title="Copiar la imagen del precalificador para mandarla a la financiera">Copiar imagen</button><button class="btn" data-action="flexi-png" data-id="${esc(f.id)}">${icon('download')}Imagen</button><button class="btn" data-action="flexi-edit" data-id="${esc(f.id)}">Editar</button><button class="btn btn-quiet" data-action="flexi-delete" data-id="${esc(f.id)}" aria-label="Borrar crédito Flexi Cuotas de ${esc(f.name)}">Borrar</button></div></td></tr>`;}).join('');
- return `<section class="card credit-panel flexi-panel" aria-labelledby="flexi-panel-title"><div class="card-head"><div><h2 id="flexi-panel-title">Ingresar crédito · Flexi Cuotas</h2><p class="subtext">Llená los datos una vez: imprimí la Adenda con su formato original y copiá o descargá la imagen del precalificador para mandarla a la financiera.</p></div><button class="btn btn-primary" data-action="flexi-new">+ Crédito Flexi Cuotas</button></div>${list.length?`<div class="table-wrap"><table><thead><tr><th>Cliente</th><th>Moto</th><th>A financiar</th><th><span class="sr-only">Documentos y acciones</span></th></tr></thead><tbody>${rows}</tbody></table></div>`:`<div class="empty compact">${icon('document')}<h3>Todavía no hay créditos Flexi Cuotas</h3><p>Pegá el DUI del cliente, poné la moto, el precio y la prima, y listo.</p></div>`}</section>`;
+ const rows=list.map(f=>{const c=flexiCalc(f);return `<tr><td><strong>${esc(f.name||'Sin nombre')}</strong><small>DUI ${esc(f.dui||'—')} · ${esc(fmtDate(String(f.updatedAt).slice(0,10)))}</small></td><td>${f.model?esc(f.model):'<span class="subtext">Sin moto</span>'}<small>${c.price?'$'+creditMoney(c.price)+' · prima $'+creditMoney(c.down||0):'Sin precio'}</small></td><td>${c.finance!==null?'$'+creditMoney(c.finance)+'<small>'+esc(f.months||'—')+' meses</small>':'—'}</td><td><div class="table-actions credit-pdf-actions"><button class="btn" data-action="flexi-adenda" data-id="${esc(f.id)}">Adenda</button><button class="btn" data-action="flexi-copy" data-id="${esc(f.id)}" title="Copiar la imagen del precalificador para mandarla a la financiera">Copiar imagen</button><button class="btn" data-action="flexi-png" data-id="${esc(f.id)}">${icon('download')}Imagen</button><button class="btn" data-action="flexi-monge" data-id="${esc(f.id)}" title="Abrir el formulario de Monge para llenarlo con el botón Llenar Monge">Monge</button><button class="btn" data-action="flexi-edit" data-id="${esc(f.id)}">Editar</button><button class="btn btn-quiet" data-action="flexi-delete" data-id="${esc(f.id)}" aria-label="Borrar crédito Flexi Cuotas de ${esc(f.name)}">Borrar</button></div></td></tr>`;}).join('');
+ return `<section class="card credit-panel flexi-panel" aria-labelledby="flexi-panel-title"><div class="card-head"><div><h2 id="flexi-panel-title">Ingresar crédito · Flexi Cuotas</h2><p class="subtext">Monge y Flexi Cuotas. Llená los datos una vez: imprimí la Adenda con su formato original, copiá o descargá la imagen del precalificador y llená la solicitud electrónica de Monge con un clic.</p></div><button class="btn btn-primary" data-action="flexi-new">+ Crédito Flexi Cuotas</button></div>${mongeInstallHelp()}${list.length?`<div class="table-wrap"><table><thead><tr><th>Cliente</th><th>Moto</th><th>A financiar</th><th><span class="sr-only">Documentos y acciones</span></th></tr></thead><tbody>${rows}</tbody></table></div>`:`<div class="empty compact">${icon('document')}<h3>Todavía no hay créditos Flexi Cuotas</h3><p>Pegá el DUI del cliente, poné la moto, el precio y la prima, y listo.</p></div>`}</section>`;
 }
 renderRequests=(base=>function(){base();const view=$('view-financieras'),credit=view.querySelector('.credit-panel:not(.delivery-panel)');if(credit)credit.insertAdjacentHTML('afterend',flexiPanel());else view.insertAdjacentHTML('beforeend',flexiPanel());})(renderRequests);
 
 /* ---------- Formulario ---------- */
 function fIn(label,name,value,opts={}){const {type='text',full=false,hint='',list='',max=200,upper=false,mode=''}=opts;return `<div class="field${full?' full':''}"><label for="ff-${name}">${esc(label)}</label><input id="ff-${name}" name="${name}" type="${type}" value="${esc(value??'')}" maxlength="${max}"${type==='number'?' min="0" step="0.01" inputmode="decimal"':''}${list?` list="${list}"`:''}${mode?` inputmode="${mode}"`:''}${upper?' class="delivery-upper" autocapitalize="characters"':''}>${hint?`<small>${hint}</small>`:''}</div>`;}
-function flexiFromCredit(c){return {creditId:c.id,name:c.name||'',dui:c.dui||'',model:c.model||'',year:String(c.year||''),price:c.price??null,down:c.down??null,months:c.months?String(c.months):''};}
+function flexiFromCredit(c){
+ const refs=flexiBlankRefs();
+ (c.famRefs||[]).slice(0,2).forEach((r,i)=>{refs[i]={name:r.name||'',rel:'',phone:r.phone||''};});
+ (c.friendRefs||[]).slice(0,2).forEach((r,i)=>{refs[2+i]={name:r.name||'',rel:r.name?'Amigo':'',phone:r.phone||''};});
+ return {creditId:c.id,name:c.name||'',dui:c.dui||'',model:c.model||'',year:String(c.year||''),price:c.price??null,down:c.down??null,months:c.months?String(c.months):'',phone:c.phone||'',address:c.address||'',company:c.company||'',refs};
+}
+function fSel(label,name,value,list,opts={}){const {full=false,hint='',empty='Elegí una opción'}=opts;return `<div class="field${full?' full':''}"><label for="ff-${name}">${esc(label)}</label><select id="ff-${name}" name="${name}"><option value="">${esc(empty)}</option>${list.map(v=>`<option value="${esc(v)}"${v===value?' selected':''}>${esc(v)}</option>`).join('')}</select>${hint?`<small>${hint}</small>`:''}</div>`;}
+function flexiMunicipios(dep){return MONGE?.departamentos?.[dep]?.[1]||[];}
+function flexiRefRows(refs){return `<div class="field full"><span class="field-label">Referencias (las 4 son obligatorias en el formulario de Monge)</span><div class="credit-refs flexi-refs">${refs.map((r,i)=>`<div class="credit-ref"><span class="credit-ref-n">${i+1}.</span><input name="ref-${i}-name" aria-label="Referencia ${i+1}: nombre completo" placeholder="Nombre completo" maxlength="150" value="${esc(r.name)}"><select name="ref-${i}-rel" aria-label="Referencia ${i+1}: parentesco"><option value="">Parentesco</option>${(MONGE?.parentescos||[]).map(p=>`<option value="${esc(p)}"${p===r.rel?' selected':''}>${esc(p)}</option>`).join('')}</select><input name="ref-${i}-phone" aria-label="Referencia ${i+1}: teléfono" placeholder="Teléfono" type="tel" inputmode="tel" maxlength="50" value="${esc(r.phone)}"></div>`).join('')}</div></div>`;}
 function openFlexiForm(id=''){
  const f=id?{...emptyFlexi(),...(db.flexiForms||[]).find(x=>x.id===id)}:emptyFlexi();
+ const refs=flexiBlankRefs().map((r,i)=>({...r,...(f.refs||[])[i]}));
  flexiDraft={id:f.id};
  const credits=[...(db.creditForms||[])].sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)));
  const creditOpts=`<option value="">Sin elegir (escribir a mano)</option>`+credits.map(c=>`<option value="${esc(c.id)}"${c.id===f.creditId?' selected':''}>${esc(c.name)} · ${esc(c.model||'sin moto')}</option>`).join('');
+ const deps=Object.keys(MONGE?.departamentos||{});
  const body=`<form id="flexi-form" class="credit-form delivery-form flexi-form" novalidate><p class="form-error" id="flexi-error" hidden></p>
- ${credits.length?`<div class="form-grid"><div class="field full"><label for="ff-creditId">Copiar de un crédito ingresado · opcional</label><select id="ff-creditId" name="creditId">${creditOpts}</select><small>Se copian nombre, DUI, moto, año, precio, prima y plazo.</small></div></div>`:'<input type="hidden" name="creditId" value="">'}
+ ${credits.length?`<div class="form-grid"><div class="field full"><label for="ff-creditId">Copiar de un crédito de Crediopciones · opcional</label><select id="ff-creditId" name="creditId">${creditOpts}</select><small>Se copian nombre, DUI, celular, dirección, empresa, referencias, moto, precio, prima y plazo.</small></div></div>`:'<input type="hidden" name="creditId" value="">'}
+ <h3 class="section-label">Cliente</h3>
+ <div class="form-grid">${fIn('Nombre completo según DUI','name',f.name,{full:true,upper:true,max:150})}${fIn('DUI','dui',f.dui,{max:40,hint:'9 dígitos; el guion se pone solo'})}${fIn('Correo personal del cliente','email',f.email,{type:'email'})}
+  ${fIn('Teléfono celular','phone',f.phone,{type:'tel',max:50})}${fIn('Teléfono del trabajo','phoneWork',f.phoneWork,{type:'tel',max:50})}${fIn('Teléfono de casa · opcional','phoneHome',f.phoneHome,{type:'tel',max:50})}
+  ${fSel('Departamento','departamento',f.departamento,deps)}${fSel('Municipio','municipio',f.municipio,flexiMunicipios(f.departamento),{hint:'La lista del formulario de Monge (municipios de antes de 2024).',empty:f.departamento?'Elegí el municipio':'Elegí primero el departamento'})}
+  ${fIn('Colonia','colonia',f.colonia,{upper:true})}${fIn('Dirección completa','address',f.address,{full:true,upper:true,max:300})}</div>
+ <h3 class="section-label">Trabajo y referencias</h3>
+ <div class="form-grid">${fSel('Cargo laboral','cargo',f.cargo,MONGE?.cargos||['Empleado','Negocio propio','Otros'])}${fIn('Empresa o negocio del cliente','company',f.company,{upper:true})}${flexiRefRows(refs)}</div>
  <h3 class="section-label">Adenda</h3>
- <div class="form-grid">${fIn('Nombre completo según DUI','name',f.name,{full:true,upper:true,max:150})}${fIn('DUI','dui',f.dui,{max:40,hint:'9 dígitos; el guion se pone solo'})}${fIn('Fecha de la Adenda','adendaDate',f.adendaDate||today(),{type:'date',hint:'Sale en números: «San Salvador, <span id="flexi-date-preview">'+esc(flexiDateParts(f.adendaDate||today()).join(' / '))+'</span>».'})}
-  <div class="field full"><span class="field-label">¿Autoriza compartir su información? (apartado VI)</span><div class="delivery-sale" role="radiogroup"><label><input type="radio" name="authorize" value="si"${f.authorize!=='no'?' checked':''}> SÍ autorizo</label><label><input type="radio" name="authorize" value="no"${f.authorize==='no'?' checked':''}> NO autorizo</label></div></div></div>
- <h3 class="section-label">Precalificador</h3>
- <div class="form-grid">${fIn('Nombre del distribuidor','distribuidor',f.distribuidor,{upper:true})}${fIn('Nombre del asesor','asesor',f.asesor,{upper:true})}${fIn('Correo del vendedor','correo',f.correo,{type:'email',full:true})}
-  ${fIn('Vehículo','model',f.model,{list:'flexi-models',upper:true,hint:'Elegí la moto del inventario y se ponen el precio y el año.'})}${fIn('Año modelo','year',f.year,{max:10,mode:'numeric'})}
+ <div class="form-grid">${fIn('Fecha de la Adenda','adendaDate',f.adendaDate||today(),{type:'date',hint:'Sale en números: «San Salvador, <span id="flexi-date-preview">'+esc(flexiDateParts(f.adendaDate||today()).join(' / '))+'</span>».'})}
+  <div class="field"><span class="field-label">¿Autoriza compartir su información? (apartado VI)</span><div class="delivery-sale" role="radiogroup"><label><input type="radio" name="authorize" value="si"${f.authorize!=='no'?' checked':''}> SÍ autorizo</label><label><input type="radio" name="authorize" value="no"${f.authorize==='no'?' checked':''}> NO autorizo</label></div></div></div>
+ <h3 class="section-label">Moto y precalificador</h3>
+ <div class="form-grid">${fIn('Vehículo','model',f.model,{list:'flexi-models',upper:true,hint:'Elegí la moto del inventario y se ponen el precio y el año.'})}${fIn('Año modelo','year',f.year,{max:10,mode:'numeric'})}
   ${fIn('Precio de lista $','price',f.price,{type:'number'})}${fIn('Prima inicial $','down',f.down,{type:'number'})}
   ${fIn('Plazo en meses','months',f.months,{max:10,mode:'numeric'})}${fIn('Observaciones','notes',f.notes,{upper:true})}
   <p class="field full flexi-calc" id="flexi-calc" aria-live="polite"></p></div>
  <div class="flexi-preview"><canvas id="flexi-canvas" aria-label="Vista previa del precalificador"></canvas></div>
+ <h3 class="section-label">Tus datos de asesor</h3>
+ <div class="form-grid">${fIn('Nombre del asesor','asesor',f.asesor,{upper:true})}${fIn('DUI del asesor','vendorDui',f.vendorDui,{max:40,hint:'Lo pide el formulario de Monge.'})}${fIn('Correo del asesor','correo',f.correo,{type:'email'})}${fIn('Distribuidor','distribuidor',f.distribuidor,{upper:true})}${fIn('Sucursal','sucursal',f.sucursal,{upper:true,full:true,hint:'Se guardan para el siguiente crédito.'})}</div>
  <datalist id="flexi-models">${db.stock.filter(s=>s.active!==false).map(s=>`<option value="${esc(s.label)}"></option>`).join('')}</datalist>
  </form>`;
- const actions=`<button class="btn" data-close>Cancelar</button><button class="btn" data-action="flexi-save-adenda">Adenda</button><button class="btn" data-action="flexi-save-copy">Copiar imagen</button><button class="btn" data-action="flexi-save-png">${icon('download')}Imagen</button><button class="btn btn-primary" type="submit" form="flexi-form">Guardar</button>`;
- openModal(id?'Editar crédito Flexi Cuotas':'Crédito Flexi Cuotas',body,actions,820);
+ const actions=`<button class="btn" data-close>Cancelar</button><button class="btn" data-action="flexi-save-adenda">Adenda</button><button class="btn" data-action="flexi-save-copy">Copiar imagen</button><button class="btn" data-action="flexi-save-png">${icon('download')}Imagen</button><button class="btn" data-action="flexi-save-monge" title="Abre el formulario de Monge; ahí tocá el botón Llenar Monge de tus favoritos">Formulario Monge</button><button class="btn btn-primary" type="submit" form="flexi-form">Guardar</button>`;
+ openModal(id?'Editar crédito Flexi Cuotas':'Crédito Flexi Cuotas',body,actions,860);
  flexiRefresh();
+}
+function flexiFillMunicipios(form,keep=''){
+ const sel=form.municipio,list=flexiMunicipios(form.departamento.value),cur=keep||sel.value;
+ sel.innerHTML=`<option value="">${form.departamento.value?'Elegí el municipio':'Elegí primero el departamento'}</option>`+list.map(m=>`<option value="${esc(m)}"${m===cur?' selected':''}>${esc(m)}</option>`).join('');
 }
 function flexiDateParts(iso){const [y,m,d]=String(iso||'').slice(0,10).split('-');return y&&m&&d?[d,m,y]:['','',''];}
 function readFlexiForm(form){
  const fd=new FormData(form),text=k=>String(fd.get(k)??'').trim().replace(/\s+/g,' ');
  const r={};for(const k of FLEXI_TEXT)r[k]=text(k);
  r.authorize=r.authorize==='no'?'no':'si';
- for(const k of ['name','distribuidor','asesor','model','notes'])r[k]=r[k].toUpperCase();
+ for(const k of ['name','distribuidor','asesor','model','notes','colonia','address','company','sucursal'])r[k]=r[k].toUpperCase();
+ r.email=r.email.toLowerCase();r.correo=r.correo.toLowerCase();
+ if(r.municipio&&!flexiMunicipios(r.departamento).includes(r.municipio))r.municipio='';
+ r.refs=flexiBlankRefs().map((x,i)=>({name:text(`ref-${i}-name`).toUpperCase(),rel:text(`ref-${i}-rel`),phone:text(`ref-${i}-phone`)}));
  for(const k of ['price','down']){const raw=text(k);r[k]=raw===''?null:Math.round(Number(raw)*100)/100;if(r[k]!==null&&(!Number.isFinite(r[k])||r[k]<0))throw Error(k==='price'?'Revisá el precio de lista.':'Revisá la prima inicial.');}
  if(r.price!==null&&r.down!==null&&r.down>r.price)throw Error('La prima no puede ser mayor que el precio de lista.');
  if(r.dui)r.dui=normalizeDUI(r.dui);
@@ -192,11 +225,54 @@ function flexiOpenAdenda(f){
  catch(err){toast('No se pudo crear la Adenda. '+err.message,true);}
 }
 
+/* ---------- Formulario de Monge (Microsoft Forms) ---------- */
+const MONGE_LABELS={name:'nombre',dui:'DUI',phone:'teléfono celular',phoneWork:'teléfono del trabajo',email:'correo del cliente',departamento:'departamento',municipio:'municipio',colonia:'colonia',address:'dirección completa',cargo:'cargo laboral',company:'empresa o negocio',model:'vehículo',asesor:'nombre del asesor',vendorDui:'DUI del asesor',correo:'correo del asesor',sucursal:'sucursal'};
+function mongeMissing(f){
+ const miss=Object.keys(MONGE_LABELS).filter(k=>!String(f[k]??'').trim()).map(k=>MONGE_LABELS[k]);
+ flexiBlankRefs().forEach((x,i)=>{const r=(f.refs||[])[i]||{};const m=[!r.name&&'nombre',!r.rel&&'parentesco',!r.phone&&'teléfono'].filter(Boolean);if(m.length)miss.push(`referencia ${i+1} (${m.join(', ')})`);});
+ return miss;
+}
+function mongeTitle(s){const low=['de','del','la','las','los','y','e'];return String(s||'').toLowerCase().split(/\s+/).filter(Boolean).map((w,i)=>i&&low.includes(w)?w:w.charAt(0).toUpperCase()+w.slice(1)).join(' ');}
+const mongeDigits=s=>String(s||'').replace(/\D/g,'');
+function mongeData(f){
+ const Q=MONGE.q,a=[],add=(id,k,v,l)=>{if(id)a.push([id,k,v,l]);};
+ add(Q.fecha,'d',today(),'Fecha de ingreso');add(Q.vendorDui,'t',mongeDigits(f.vendorDui),'DUI del asesor');add(Q.asesor,'t',mongeTitle(f.asesor),'Nombre del asesor');add(Q.correo,'t',f.correo,'Correo del asesor');add(Q.sucursal,'t',f.sucursal,'Sucursal');
+ add(Q.dui,'t',mongeDigits(f.dui),'DUI del cliente');add(Q.name,'t',mongeTitle(f.name),'Nombre del cliente');add(Q.departamento,'c',f.departamento,'Departamento');
+ const muni=MONGE.departamentos[f.departamento];if(muni)add(muni[0],'c',f.municipio,'Municipio');
+ add(Q.colonia,'t',f.colonia,'Colonia');add(Q.address,'t',f.address,'Dirección');add(Q.phone,'t',mongeDigits(f.phone),'Teléfono celular');add(Q.phoneHome,'t',mongeDigits(f.phoneHome),'Teléfono de casa');add(Q.phoneWork,'t',mongeDigits(f.phoneWork),'Teléfono del trabajo');
+ add(Q.email,'t',f.email,'Correo del cliente');add(Q.cargo,'c',f.cargo,'Cargo laboral');add(Q.company,'t',f.company,'Empresa');
+ (f.refs||[]).forEach((r,i)=>{const [n,p,t]=Q.refs[i]||[];add(n,'t',mongeTitle(r.name),`Referencia ${i+1}`);add(p,'c',r.rel,`Parentesco ${i+1}`);add(t,'t',mongeDigits(r.phone),`Teléfono de la referencia ${i+1}`);});
+ add(Q.owner,'c','SI','Dueño del DUI');add(Q.articulo,'c','Motocicleta','Artículo');add(Q.model,'t',f.model,'Modelo');
+ return {n:mongeTitle(f.name),a};
+}
+function mongeEncode(obj){const bytes=new TextEncoder().encode(JSON.stringify(obj));let bin='';bytes.forEach(b=>{bin+=String.fromCharCode(b);});return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
+function flexiOpenMonge(f){
+ if(!MONGE){toast('Falta la información del formulario de Monge.',true);return;}
+ const miss=mongeMissing(f);
+ if(miss.length){if(!$('flexi-form'))openFlexiForm(f.id);flexiError('Para el formulario de Monge faltan: '+miss.join(', ')+'.');toast(`Faltan ${miss.length} ${miss.length===1?'dato':'datos'} para el formulario de Monge.`,true);return;}
+ const code='tvs='+mongeEncode(mongeData(f));
+ try{navigator.clipboard?.writeText?.(code)?.catch?.(()=>{});}catch{}
+ const w=window.open(MONGE.url+'#'+code,'_blank');
+ if(!w)toast('Permití las ventanas emergentes para abrir el formulario de Monge.',true);
+ else toast('Formulario de Monge abierto: tocá «Llenar Monge» en tu barra de favoritos.');
+}
+function mongeInstallHelp(){
+ if(!MONGE_BOOKMARKLET)return '';
+ return `<details class="monge-install"><summary>Botón «Llenar Monge» para el formulario de Monge · instalarlo una sola vez en Chrome</summary><ol>
+  <li>Mostrá la barra de favoritos de Chrome con <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>B</kbd>.</li>
+  <li>Arrastrá este botón hasta esa barra: <a class="btn btn-small monge-bookmarklet" href="${esc(MONGE_BOOKMARKLET)}" data-monge-bm draggable="true">Llenar Monge</a></li>
+  <li>En cada crédito tocá <strong>Monge</strong> (o <strong>Formulario Monge</strong> dentro del crédito): se abre la solicitud de Monge. Ahí tocá <strong>Llenar Monge</strong> en la barra y se llenan todas las páginas solas.</li>
+  <li>Revisá los datos y tocá <strong>Enviar</strong>. El botón nunca envía solo.</li></ol>
+  <p class="subtext">¿No se puede arrastrar? <button type="button" class="text-button" data-action="monge-copy-bm">Copiar el código</button>, creá un favorito nuevo (clic derecho en la barra → Agregar página), poné de nombre «Llenar Monge» y pegá el código en la URL.</p></details>`;
+}
+
 /* ---------- Eventos ---------- */
-document.addEventListener('input',e=>{if(e.target.closest?.('#flexi-form'))flexiRefresh();});
+document.addEventListener('input',e=>{const form=e.target.closest?.('#flexi-form');if(!form)return;if(e.target.name==='departamento')flexiFillMunicipios(form);flexiRefresh();});
 document.addEventListener('change',e=>{
  const form=e.target.closest?.('#flexi-form');if(!form)return;
- if(e.target.name==='creditId'&&e.target.value){const c=(db.creditForms||[]).find(x=>x.id===e.target.value);if(c){for(const [k,v] of Object.entries(flexiFromCredit(c)))if(form.elements[k]&&v!==null&&v!=='')form.elements[k].value=v;}}
+ if(e.target.name==='creditId'&&e.target.value){const c=(db.creditForms||[]).find(x=>x.id===e.target.value);if(c){const data=flexiFromCredit(c);for(const [k,v] of Object.entries(data))if(k!=='refs'&&form.elements[k]&&v!==null&&v!=='')form.elements[k].value=v;
+  data.refs.forEach((r,i)=>{for(const f of ['name','rel','phone']){const el=form.elements[`ref-${i}-${f}`];if(el&&r[f]&&!el.value)el.value=r[f];}});}}
+ if(e.target.name==='departamento')flexiFillMunicipios(form);
  if(e.target.name==='model'){const s=db.stock.find(s=>s.label.toUpperCase()===e.target.value.trim().toUpperCase());if(s){if(s.price&&!form.price.value)form.price.value=s.price;if(s.year&&!form.year.value)form.year.value=s.year;}}
  flexiRefresh();
 });
@@ -210,7 +286,13 @@ document.addEventListener('click',e=>{
  else if(action==='flexi-copy'||action==='flexi-png'){const f=rec();if(f)flexiExportImage(f,action==='flexi-copy'?'copy':'png');}
  else if(action==='flexi-save-adenda'){const f=saveFlexiForm();if(f)flexiOpenAdenda(f);}
  else if(action==='flexi-save-copy'||action==='flexi-save-png'){const f=saveFlexiForm();if(f)flexiExportImage(f,action==='flexi-save-copy'?'copy':'png');}
+ else if(action==='flexi-monge'){const f=rec();if(f)flexiOpenMonge(f);}
+ else if(action==='flexi-save-monge'){const f=saveFlexiForm();if(f)flexiOpenMonge(f);}
  else if(action==='flexi-delete'){const f=rec();if(f)openModal('Borrar crédito Flexi Cuotas',`<p>¿Borrar el crédito Flexi Cuotas de <strong>${esc(f.name||f.dui)}</strong>? No se puede deshacer.</p>`,`<button class="btn" data-close>Cancelar</button><button class="btn btn-danger" data-action="flexi-delete-confirm" data-id="${esc(f.id)}">Borrar</button>`,460);}
  else if(action==='flexi-delete-confirm'){const next=clone(db);next.flexiForms=(next.flexiForms||[]).filter(f=>f.id!==id);if(commit(next,'Crédito Flexi Cuotas borrado.'))$('modal').close();}
 });
-globalThis.__flexiTest={flexiCanvas,flexiAdendaPDF,flexiCalc};
+document.addEventListener('click',e=>{
+ if(e.target.closest?.('[data-monge-bm]')){e.preventDefault();toast('Arrastralo a la barra de favoritos de Chrome. Se usa dentro del formulario de Monge.');return;}
+ if(e.target.closest?.('[data-action="monge-copy-bm"]'))copyText(MONGE_BOOKMARKLET);
+});
+globalThis.__flexiTest={flexiCanvas,flexiAdendaPDF,flexiCalc,mongeData,mongeEncode,mongeMissing};
