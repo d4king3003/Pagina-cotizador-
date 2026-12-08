@@ -111,3 +111,12 @@ html[data-theme=dark] .goal-status.good{background:transparent;color:#9fe3c5}
 .fu-quick{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .fu-quick .btn-small{height:30px;font-size:11px;padding:0 10px}
 .fu-hint{flex-basis:100%;font-size:10.5px;color:var(--muted);line-height:1.5}
+.fu-urgent{display:flex;flex-direction:column;align-items:flex-end;color:#B4232C;font-size:12px;font-weight:700;letter-spacing:.3px;line-height:1.25;text-align:right;white-space:nowrap}
+.fu-urgent small{font-size:11px;font-weight:500;letter-spacing:0}
+.fu-name em{font-style:normal;font-size:11px;font-weight:600;margin-left:8px}
+.fu-name.fu-soon{border-color:#B4232C;background:#FBECEA;color:#7d1a20}
+.fu-name.fu-soon em,.fu-name.fu-soon small{color:#B4232C}
+.fu-name.fu-week em{color:#96691e}
+html[data-theme="dark"] .fu-urgent,html[data-theme="dark"] .fu-name.fu-soon em,html[data-theme="dark"] .fu-name.fu-soon small{color:#F07A80}
+html[data-theme="dark"] .fu-name.fu-soon{background:#3a1d20;border-color:#B4232C;color:#F6D7D8}
+html[data-theme="dark"] .fu-name.fu-week em{color:#E3B65E}
