@@ -109,7 +109,10 @@ body{background:transparent!important}.topbar,footer,.actions{display:none!impor
 /* Colores de marca del panel: Zafiro Profundo, Blanco Perla y rojo carmín */
 html[data-theme="dark"]{--ink:#ECE6DC;--muted:#B3B4BC;--primary:#9DB4EC;--dark:#0E1F47;--line:#24365E;--paper:#111D38;--bg:#0A1328;--soft:#17264A;--accent:#E0626A;--brand-blue:#9DB4EC;--brand-red:#E0626A;--rule-start:#9DB4EC;--rule-end:#E0626A}
 html:not([data-theme="dark"]){--ink:#13213D;--muted:#5D6478;--primary:#13285A;--dark:#13285A;--line:#DDD4C6;--paper:#F7F3EC;--bg:#ECE6DC;--soft:#E6DFD3;--brand-blue:#13285A;--brand-red:#B4232C;--rule-start:#13285A;--rule-end:#B4232C;--accent:#F3DCD8}
-</style></head>''')
+</style><style>'''+(ROOT/'src/calc-polish.css').read_text()+'''</style></head>''')
+for _a,_b in (('<span class="nav-label">FINANCIERA</span>','<span class="nav-label">Financiera</span>'),('<p class="result-label">CUOTA MENSUAL</p>','<p class="result-label">Cuota mensual</p>')):
+    assert embedded.count(_a)==1,_a
+    embedded=embedded.replace(_a,_b)
 panel_footer = '<div style="margin:18px 4px 8px;padding:18px;border:1px solid var(--line);border-radius:12px;background:var(--paper);display:flex;align-items:center;justify-content:space-between;gap:15px;flex-wrap:wrap"><p style="font-size:11px;color:var(--muted);margin:0">Guardá la propuesta para compartirla o descargar su PDF.</p><button type="button" id="panel-save-bottom" class="button button-primary" style="flex:none">Guardar cotización</button></div>'
 
 # Verify that no financing function or plan table was edited by integration.

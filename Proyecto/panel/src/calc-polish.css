@@ -1,0 +1,33 @@
+/* Pulido del cotizador (misma línea que polish.css del panel). Solo estilo: no toca el motor de cálculo. */
+.nav-label{letter-spacing:0;font-size:12px;font-weight:500;color:var(--muted)}
+.page-heading .eyebrow{display:none}
+.result-label{letter-spacing:0;font-size:12px;font-weight:500}
+html .page-heading h1{font-weight:600}
+html h2,html h3{font-family:"Inter Panel",ui-sans-serif,sans-serif!important;font-weight:600;letter-spacing:-.1px}
+html .card{box-shadow:none}
+html .input-card,html .term-card{border-top:1px solid var(--line)}
+html .capital-summary,html .finance-note{border-left:1px solid var(--line)}
+html .section-number,html .results-heading .section-number{background:var(--soft);color:var(--muted);border-color:var(--line)}
+.term-table td:last-child,.payment-amount,.result-total strong,.capital-summary strong{font-variant-numeric:tabular-nums}
+html .quote-result{background:#13285A;border:1px solid #13285A}
+button:active:not(:disabled){transform:none}
+html[data-theme="dark"]{--bg:#111214;--paper:#18191c;--soft:#202125;--line:#2a2c31;--dark:#18191c}
+html[data-theme="dark"] .quote-result{background:#1e2536;border:1px solid var(--line)}
+html[data-theme="dark"] .capital-summary,html[data-theme="dark"] .finance-note{background:var(--soft);border-color:var(--line)}
+html[data-theme="dark"] .section-number,html[data-theme="dark"] .results-heading .section-number{background:var(--soft);border-color:var(--line);color:var(--muted)}
+.quote-result:before{display:none}
+/* Modo oscuro grafito: neutros en vez de azul marino */
+html[data-theme="dark"] .count,html[data-theme="dark"] .rate-pill,html[data-theme="dark"] .avatar{background:#26272c;color:#d6d3cc}
+html[data-theme="dark"] .button-quiet,html[data-theme="dark"] .button-outline,html[data-theme="dark"] .details-toggle{background:#202125;border-color:#34363c;color:#e2ded6}
+html[data-theme="dark"] .button-quiet:hover,html[data-theme="dark"] .button-outline:hover,html[data-theme="dark"] .details-toggle:hover,html[data-theme="dark"] .details-toggle[aria-expanded="false"]{background:#2a2b30;border-color:#44464d;color:#f0ece4}
+html[data-theme="dark"] .button-primary{background:#3c5fad}
+html[data-theme="dark"] .panel-details-toolbar .quote-image-button{background:#3c5fad;border-color:#3c5fad;color:#fff}
+html[data-theme="dark"] input:not([type=radio]):not([type=checkbox]),html[data-theme="dark"] select,html[data-theme="dark"] .select-wrap select,html[data-theme="dark"] textarea,html[data-theme="dark"] .money-input input{background:#141518;border-color:#34363c}
+html[data-theme="dark"] .unit-toggle{background:#141518}
+html[data-theme="dark"] .unit-toggle button[aria-pressed="true"]{background:#2e3036;color:#f0ece4}
+html[data-theme="dark"] .down-plan-note,html[data-theme="dark"] .model-preview,html[data-theme="dark"] .selected-term{background:#202125;border-color:#34363c;color:#d6d3cc}
+html[data-theme="dark"] .term-table th{background:#151619;border-color:var(--line);color:var(--muted)}
+html[data-theme="dark"] .term-row:hover{background:#1e1f23}
+html[data-theme="dark"] .term-row.selected{background:#252a36}
+html[data-theme="dark"] .term-row input{background:#141518;border-color:#5a5d66}
+html[data-theme="dark"] dialog{background:#18191c;border-color:#34363c}
