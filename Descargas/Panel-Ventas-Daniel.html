@@ -87980,7 +87980,7 @@ function fuDecorate(root){
   inp.insertAdjacentElement('afterend',box);
  });
 }
-new MutationObserver(()=>fuDecorate(document)).observe(document.documentElement,{childList:true,subtree:true});
+if(typeof MutationObserver==='function'&&document.documentElement)new MutationObserver(()=>fuDecorate(document)).observe(document.documentElement,{childList:true,subtree:true});
 document.addEventListener('click',e=>{
  const set=e.target.closest('[data-fu-set]');
  if(set){const inp=set.closest('.field')?.querySelector('input[name="nextFollow"]');if(inp){inp.value=FU_QUICK[Number(set.dataset.fuSet)][1]();inp.dispatchEvent(new Event('input',{bubbles:true}));inp.dispatchEvent(new Event('change',{bubbles:true}));}return;}
