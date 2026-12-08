@@ -1,0 +1,90 @@
+/* ==========================================================================
+   Pulido de diseño (revisión con la guía unslop de Damir Sokolovsky, @heydamir, CC BY 4.0)
+   Se carga al final. Mantiene la marca TVS (zafiro, blanco perla y carmín) y el orden de las
+   secciones; quita degradados, rayas de color, sombras de más, mayúsculas espaciadas y
+   pesos muy gruesos. En tema oscuro las superficies pasan a gris neutro y el azul queda de acento.
+   ========================================================================== */
+
+/* ---------- Tema oscuro: grafito neutro, el azul TVS solo como acento ---------- */
+html[data-theme=dark]{
+  --bg:#111214;--paper:#18191c;--soft:#202125;--line:#2a2c31;--line-strong:#363840;
+  --ink:#ECE6DC;--muted:#a9abb2;--faint:#80838b;
+  --primary:#9DB4EC;--primary-hover:#B9CAF2;--primary-soft:#1e2536;
+  --navy:#18191c;--navy-2:#202125;
+  --red:#E0626A;--red-strong:#F08A90;--red-soft:#2e1d20;--red-line:#4a2a2e;
+  --shadow:none;--shadow-hover:none;
+}
+html[data-theme=dark] body{background:var(--bg)}
+html[data-theme=dark] .sidebar{background:#0d0e10;border-right:1px solid var(--line)}
+html[data-theme=dark] .sidebar .avatar{background:#25272c;color:var(--ink)}
+html[data-theme=dark] thead,html[data-theme=dark] thead th,html[data-theme=dark] th,html[data-theme=dark] .modal-actions{background:#151619}
+@media (hover:hover) and (pointer:fine){html[data-theme=dark] tbody tr:hover{background:#1c1d21}}
+html[data-theme=dark] .backup-banner{background:#221d12;color:#ecd29a;border-color:#3d3321}
+html[data-theme=dark] .goal-track{background:#26282d}
+html[data-theme=dark] .goal-projection{background:repeating-linear-gradient(135deg,#3a4a6e 0 4px,#2c3548 4px 8px)}
+html[data-theme=dark] .col-bar{background:#3a3d45}
+html[data-theme=dark] .card,html[data-theme=dark] .metric,html[data-theme=dark] .callout{box-shadow:none}
+
+/* ---------- Superficies sin degradados ni brillos ---------- */
+.sidebar{background:#13285A}
+.brand-badge{box-shadow:none}
+.payroll-total{background:#13285A;box-shadow:none}
+.payroll-total::after{display:none}
+html[data-theme=dark] .payroll-total{background:#1e2536}
+.stock-image{background:#fff}
+.nav-item.active{box-shadow:none}
+html[data-theme=dark] .nav-item.active{background:#ffffff12}
+
+/* ---------- Sin rayas de color laterales o superiores ---------- */
+.callout{border-left:1px solid var(--line)}
+.credit-panel{border-top:1px solid var(--line);border-left:1px solid var(--line)}
+.quick-lead{border-left:1px solid var(--line)}
+.callout svg{background:var(--soft);color:var(--muted)}
+
+/* ---------- Sombras: pocas, suaves y neutras ---------- */
+:root{--shadow:0 1px 2px #13213d0d;--shadow-hover:0 2px 8px #13213d14}
+.card,.metric{box-shadow:var(--shadow)}
+.btn,.btn-primary,.hero-card .btn{box-shadow:none}
+.btn-primary:hover{box-shadow:none}
+
+/* ---------- Letras: tipo oración, pesos 400 a 600, sin compresión en textos chicos ---------- */
+th{text-transform:none;letter-spacing:0;font-size:12px;font-weight:550}
+.sidebar-label{text-transform:none;letter-spacing:0;font-size:12px;font-weight:550;margin:24px 0 8px}
+.eyebrow{text-transform:none;letter-spacing:0;font-size:12px;font-weight:600}
+.dui-slot-label{text-transform:none;letter-spacing:0;font-size:12px}
+h1{font-weight:600;letter-spacing:-.4px}
+h2,h3{font-family:var(--font-ui);font-weight:600;letter-spacing:-.1px}
+.metric-value{font-weight:600;letter-spacing:-.5px;font-variant-numeric:tabular-nums}
+.payroll-total>strong,.stock-price,.mini-card strong,.goal-figure strong{font-weight:600;letter-spacing:-.3px;font-variant-numeric:tabular-nums}
+td,.task-name,.money,.metric-note{font-variant-numeric:tabular-nums}
+
+/* ---------- Tarjetas de números: etiqueta, cifra y nota ---------- */
+.metric-icon{display:none}
+.metric-label{padding-right:0}
+
+/* ---------- Pastillas: texto discreto ---------- */
+.badge{background:transparent;padding:0;border-radius:0;font-weight:500;font-size:12px;color:var(--muted)}
+.badge.red{background:transparent;color:var(--red-strong)}
+.badge.green{background:transparent;color:var(--green)}
+.goal-status{background:transparent;padding:0;font-weight:500;color:var(--muted)}
+.goal-status.good{background:transparent;color:var(--green)}
+html[data-theme=dark] .goal-status.good{background:transparent;color:#9fe3c5}
+
+/* ---------- Meta del mes: «Meta 15» ya no se sale del borde ---------- */
+.goal-target span{left:auto;right:0;transform:none}
+
+/* ---------- Resumen: acceso a Cotizar con la foto de la moto (único momento de color) ---------- */
+.quote-shortcut{margin-top:22px;display:flex;align-items:center;gap:24px;padding:24px;position:relative;overflow:hidden}
+.quote-shortcut-copy{flex:1;min-width:0}
+.quote-shortcut-copy h2{margin-bottom:4px}
+.quote-shortcut-copy .subtext{margin:0 0 16px}
+.quote-shortcut-photo{flex:0 0 44%;max-width:300px;aspect-ratio:16/10;background:#fff;border-radius:12px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;border:1px solid var(--line)}
+.quote-shortcut-photo img{width:92%;height:auto;object-fit:contain;position:relative}
+@media (max-width:650px){.quote-shortcut{flex-direction:column;align-items:stretch;padding:20px}.quote-shortcut-photo{flex:none;max-width:none}}
+
+/* ---------- Ventas y comisiones: una sola fila de acciones ---------- */
+.report-toolbar{flex-wrap:wrap;gap:8px;margin-bottom:20px}
+.report-toolbar .btn-primary{order:1}
+
+/* ---------- Movimiento: solo cambios de color al pasar el mouse ---------- */
+.card:hover,.metric:hover,.stock-card:hover{transform:none}
