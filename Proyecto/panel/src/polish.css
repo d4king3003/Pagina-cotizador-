@@ -120,3 +120,4 @@ html[data-theme=dark] .goal-status.good{background:transparent;color:#9fe3c5}
 html[data-theme="dark"] .fu-urgent,html[data-theme="dark"] .fu-name.fu-soon em,html[data-theme="dark"] .fu-name.fu-soon small{color:#F07A80}
 html[data-theme="dark"] .fu-name.fu-soon{background:#3a1d20;border-color:#B4232C;color:#F6D7D8}
 html[data-theme="dark"] .fu-name.fu-week em{color:#E3B65E}
+@media(max-width:650px){.fu-card .task{flex-wrap:wrap;row-gap:10px}.fu-card .task-main{flex-basis:calc(100% - 45px)}.fu-urgent{margin-left:43px;margin-right:auto;align-items:flex-start;text-align:left}}
