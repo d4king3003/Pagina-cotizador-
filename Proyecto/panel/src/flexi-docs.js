@@ -177,11 +177,11 @@ function flexiManualImage(blob,f){
 function flexiAdendaPDF(f){
  const doc=needPDF(),pt=v=>v*25.4/72;
  doc.addImage(FLEXI_ASSETS.adenda,'JPEG',0,0,215.9,279.4,undefined,'FAST');
- doc.setTextColor(0,0,0);doc.setFont('helvetica','bold');
- const put=(t,x,y,maxW,{size=10,align='left'}={})=>{t=String(t||'');if(!t)return;pdfFit(doc,t,pt(maxW),size);doc.text(t,pt(x),pt(y),{align});};
+ doc.setTextColor(0,0,0);
+ const put=(t,x,y,maxW,{size=10,align='left',bold=false}={})=>{t=String(t||'');if(!t)return;doc.setFont('helvetica',bold?'bold':'normal');pdfFit(doc,t,pt(maxW),size);doc.text(t,pt(x),pt(y),{align});};
  put(f.name,66,113.6,334);
  put(f.dui,216,125.6,164);
- put('X',f.authorize==='no'?451.85:424.4,451.6,10,{size:11,align:'center'});
+ put('X',f.authorize==='no'?451.85:424.4,451.6,10,{size:11,align:'center',bold:true});
  const [d,m,y]=flexiDateParts(f.adendaDate||today());
  put(d,140,644.6,78,{size:11,align:'center'});put(m,268,644.6,78,{size:11,align:'center'});put(y,362,644.6,78,{size:11,align:'center'});
  return doc.output('blob');
