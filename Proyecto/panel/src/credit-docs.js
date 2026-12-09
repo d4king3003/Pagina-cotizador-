@@ -76,10 +76,33 @@ renderRequests=function(){
 document.addEventListener('change',e=>{if(e.target.id==='credit-month'){creditMonth=e.target.value;renderRequests();}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-action="credit-month-now"],[data-action="credit-month-all"]');if(!b)return;creditMonth=b.dataset.action==='credit-month-now'?today().slice(0,7):'';renderRequests();});
 navigate=(base=>route=>{if(route==='financieras')creditMonth=today().slice(0,7);base(route);})(navigate);
+// Estado del crédito = estado (Updates) del cliente en Clientes. Cambiarlo aquí cambia la ficha y viceversa.
+function creditClientOf(f){
+ if(f.clientId){const c=client(f.clientId);if(c)return c;}
+ if(f.creditId){const cr=(db.creditForms||[]).find(x=>x.id===f.creditId);if(cr?.clientId&&client(cr.clientId))return client(cr.clientId);}
+ const k=String(f.name||'').trim().toLocaleLowerCase();return k?db.clients.find(c=>!c.namePending&&String(c.name).trim().toLocaleLowerCase()===k)||null:null;
+}
+function creditIdleDays(f,c){
+ const times=[f.updatedAt,f.createdAt,...(c?.history||[]).slice(0,1).map(h=>h.at)].map(t=>Date.parse(t)).filter(Number.isFinite);
+ if(!times.length)return null;
+ const last=new Intl.DateTimeFormat('en-CA',{timeZone:'America/El_Salvador'}).format(new Date(Math.max(...times)));
+ return Math.max(0,Math.round((Date.parse(today()+'T12:00:00Z')-Date.parse(last+'T12:00:00Z'))/864e5));
+}
+function creditStatusCell(f){
+ const c=creditClientOf(f);
+ if(!c)return `<td><span class="subtext">Sin ficha en Clientes</span></td>`;
+ const closed=['Vendido','No continuó'].includes(c.stage),n=creditIdleDays(f,c);
+ let idle='';
+ if(!closed&&n!==null){
+  if(n===0)idle='<small class="credit-idle">Actualizado hoy</small>';
+  else idle=`<small class="credit-idle ${n>=3?'is-red':'is-amber'}">${n>=3?'Sin avanzar · ':''}${n===1?'1 día':n+' días'} sin actualizar</small>`;
+ }
+ return `<td class="credit-status">${inlineSelect(c,'stage',STAGES)}${idle}</td>`;
+}
 function creditPanel(){
  const list=[...(db.creditForms||[])].filter(creditInMonth).sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)));
- const rows=list.map(f=>{const q=creditQuote(f),chosen=q.terms.find(t=>t.months===f.months);return `<tr><td><strong>${esc(f.name)}</strong><small>DUI ${esc(f.dui)}${f.phone?' · '+esc(f.phone):''} · ${esc(fmtDate(String(f.updatedAt).slice(0,10)))}</small></td><td>${f.model?esc(f.model):'<span class="subtext">Sin moto</span>'}<small>${f.price?'$'+creditMoney(f.price)+' · prima $'+creditMoney(creditNetDown(f)):'Sin precio'}</small></td><td>${chosen&&f.price?'$'+creditMoney(chosen.payment)+'<small>'+f.months+' cuotas</small>':'—'}</td><td><div class="table-actions credit-pdf-actions"><button class="btn" data-action="credit-print-menu" data-id="${esc(f.id)}">Imprimir</button><button class="btn" data-action="credit-office-menu" data-id="${esc(f.id)}" title="Descargar el Excel o Word original lleno, para corregirlo y guardarlo como PDF">Excel/Word</button><button class="btn" data-action="credit-edit" data-id="${esc(f.id)}">Editar</button><button class="btn btn-quiet" data-action="credit-delete" data-id="${esc(f.id)}" aria-label="Borrar crédito de ${esc(f.name)}">Borrar</button></div></td></tr>`;}).join('');
- return `<section class="card credit-panel" aria-labelledby="credit-panel-title"><div class="card-head"><div><h2 id="credit-panel-title">Ingresar crédito · Crediopciones</h2><p class="subtext">Plan Siete Tres 47%. Llená los datos una vez; con Imprimir ves el Buró, el Cotizador o la Solicitud con el formato original de Crediopciones, listos para imprimir o descargar. Con Excel/Word descargás el archivo original lleno, para corregirlo a mano.</p></div><button class="btn btn-primary" data-action="credit-new">+ Ingresar crédito</button></div>${list.length?`<div class="table-wrap"><table><thead><tr><th>Cliente</th><th>Moto</th><th>Cuota</th><th><span class="sr-only">Documentos y acciones</span></th></tr></thead><tbody>${rows}</tbody></table></div>`:`${creditMonth&&(db.creditForms||[]).length?`<div class="empty compact">${icon('document')}<h3>No hay créditos Crediopciones en ${esc(monthLabel(creditMonth))}</h3><p>Cambiá el mes arriba o tocá «Todos los meses».</p></div>`:`<div class="empty compact">${icon('document')}<h3>Todavía no hay créditos ingresados</h3><p>Para la precalificación basta con el nombre y el DUI: guardá y descargá el Buró.</p></div>`}`}</section>`;
+ const rows=list.map(f=>{const q=creditQuote(f),chosen=q.terms.find(t=>t.months===f.months);return `<tr><td><strong>${esc(f.name)}</strong><small>DUI ${esc(f.dui)}${f.phone?' · '+esc(f.phone):''} · ${esc(fmtDate(String(f.updatedAt).slice(0,10)))}</small></td><td>${f.model?esc(f.model):'<span class="subtext">Sin moto</span>'}<small>${f.price?'$'+creditMoney(f.price)+' · prima $'+creditMoney(creditNetDown(f)):'Sin precio'}</small></td><td>${chosen&&f.price?'$'+creditMoney(chosen.payment)+'<small>'+f.months+' cuotas</small>':'—'}</td>${creditStatusCell(f)}<td><div class="table-actions credit-pdf-actions"><button class="btn" data-action="credit-print-menu" data-id="${esc(f.id)}">Imprimir</button><button class="btn" data-action="credit-office-menu" data-id="${esc(f.id)}" title="Descargar el Excel o Word original lleno, para corregirlo y guardarlo como PDF">Excel/Word</button><button class="btn" data-action="credit-edit" data-id="${esc(f.id)}">Editar</button><button class="btn btn-quiet" data-action="credit-delete" data-id="${esc(f.id)}" aria-label="Borrar crédito de ${esc(f.name)}">Borrar</button></div></td></tr>`;}).join('');
+ return `<section class="card credit-panel" aria-labelledby="credit-panel-title"><div class="card-head"><div><h2 id="credit-panel-title">Ingresar crédito · Crediopciones</h2><p class="subtext">Plan Siete Tres 47%. Llená los datos una vez; con Imprimir ves el Buró, el Cotizador o la Solicitud con el formato original de Crediopciones, listos para imprimir o descargar. Con Excel/Word descargás el archivo original lleno, para corregirlo a mano.</p></div><button class="btn btn-primary" data-action="credit-new">+ Ingresar crédito</button></div>${list.length?`<div class="table-wrap"><table><thead><tr><th>Cliente</th><th>Moto</th><th>Cuota</th><th>Estado</th><th><span class="sr-only">Documentos y acciones</span></th></tr></thead><tbody>${rows}</tbody></table></div>`:`${creditMonth&&(db.creditForms||[]).length?`<div class="empty compact">${icon('document')}<h3>No hay créditos Crediopciones en ${esc(monthLabel(creditMonth))}</h3><p>Cambiá el mes arriba o tocá «Todos los meses».</p></div>`:`<div class="empty compact">${icon('document')}<h3>Todavía no hay créditos ingresados</h3><p>Para la precalificación basta con el nombre y el DUI: guardá y descargá el Buró.</p></div>`}`}</section>`;
 }
 
 /* ---------- Formulario ---------- */
