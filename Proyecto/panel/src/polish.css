@@ -129,3 +129,11 @@ html[data-theme="dark"] .fu-name.fu-week em{color:#E3B65E}
 .credit-idle.is-red{color:#B4232C;font-weight:700}
 html[data-theme="dark"] .credit-idle.is-amber{color:#E3B65E}
 html[data-theme="dark"] .credit-idle.is-red{color:#F07A80}
+/* Autorización del cliente */
+.auth-drop{border:1.5px dashed var(--line);border-radius:10px;padding:18px;text-align:center;background:var(--soft);outline-offset:3px}
+.auth-drop:focus{border-color:var(--primary)}
+.auth-drop p{margin:0 0 10px;font-size:13px;line-height:1.6}
+.auth-drop input[type=file]{font-size:12px;max-width:100%}
+.auth-drop img{display:block;max-width:100%;max-height:360px;margin:0 auto 12px;border-radius:8px;border:1px solid var(--line)}
+.auth-drop.has-image p{display:none}
+.section-label{text-transform:none;letter-spacing:0;font-size:12px}
