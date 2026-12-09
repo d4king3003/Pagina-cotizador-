@@ -21,10 +21,20 @@ function technicalSheetImage(id) {
  const raw = atob(source.textContent.trim());
  const bytes = new Uint8Array(raw.length);
  for (let i = 0; i < raw.length; i++) bytes[i] = raw.charCodeAt(i);
- const blob = new Blob([bytes], {type: 'image/png'});
+ const blob = new Blob([bytes], {type: sheet.mime || 'image/png'});
  const image = {blob, url: URL.createObjectURL(blob)};
  technicalSheetImages.set(id, image);
  return image;
+}
+
+// El portapapeles pide PNG: si la ficha está guardada en JPEG se convierte al copiar.
+async function technicalSheetPng(image) {
+ if (image.blob.type === 'image/png') return image.blob;
+ const bitmap = await createImageBitmap(image.blob);
+ const canvas = document.createElement('canvas');
+ canvas.width = bitmap.width; canvas.height = bitmap.height;
+ canvas.getContext('2d').drawImage(bitmap, 0, 0);
+ return await new Promise((resolve, reject) => canvas.toBlob(b => b ? resolve(b) : reject(new Error('png')), 'image/png'));
 }
 
 function renderTechnicalSheets() {
@@ -48,7 +58,7 @@ function renderTechnicalSheets() {
 function technicalSheetPreview(sheet) {
  const image = technicalSheetImage(sheet.id);
  return `<section class="card sheet-preview" aria-labelledby="sheet-title">
-  <div class="sheet-preview-top"><div><p class="eyebrow">Ficha técnica</p><h2 id="sheet-title">${esc(sheet.title)}</h2><p class="subtext">Imagen completa · ${sheet.width} × ${sheet.height} px · PNG</p></div><div class="sheet-actions"><button type="button" class="btn btn-primary" data-action="copy-sheet" data-id="${esc(sheet.id)}">${icon('copy')}Copiar imagen</button><button type="button" class="btn" data-action="download-sheet" data-id="${esc(sheet.id)}">${icon('download')}Descargar PNG</button></div></div>
+  <div class="sheet-preview-top"><div><p class="eyebrow">Ficha técnica</p><h2 id="sheet-title">${esc(sheet.title)}</h2><p class="subtext">Imagen completa · ${sheet.width} × ${sheet.height} px · PNG</p></div><div class="sheet-actions"><button type="button" class="btn btn-primary" data-action="copy-sheet" data-id="${esc(sheet.id)}">${icon('copy')}Copiar imagen</button><button type="button" class="btn" data-action="download-sheet" data-id="${esc(sheet.id)}">${icon('download')}Descargar imagen</button></div></div>
   <button type="button" class="sheet-canvas" data-action="preview-sheet" data-id="${esc(sheet.id)}" aria-label="Ver ficha ampliada de ${esc(sheet.title)}"><img id="technical-sheet-preview" src="${image.url}" width="${sheet.width}" height="${sheet.height}" alt="Ficha técnica completa de ${esc(sheet.title)}" decoding="async"></button>
   <div class="sheet-preview-bottom"><span>${icon('document')}Ficha original del catálogo</span><button type="button" class="text-button" data-action="preview-sheet" data-id="${esc(sheet.id)}">Ver en grande ↗</button></div>
  </section>
@@ -67,9 +77,9 @@ function technicalSheetStatus(text, error = false, id = '') {
 function showTechnicalSheet(sheet, manualCopy = false) {
  const image = technicalSheetImage(sheet.id);
  const description = manualCopy
-  ? 'El navegador no permitió copiar automáticamente. Hacé clic derecho sobre la ficha y elegí «Copiar imagen»; después pegala en WhatsApp con Ctrl+V. También podés descargar el PNG y adjuntarlo.'
+  ? 'El navegador no permitió copiar automáticamente. Hacé clic derecho sobre la ficha y elegí «Copiar imagen»; después pegala en WhatsApp con Ctrl+V. También podés descargar la imagen y adjuntarlo.'
   : 'Esta es la imagen completa que se copia y descarga. Podés abrirla en tamaño original para acercar los detalles.';
- openModal(sheet.title, `<p class="subtext sheet-modal-description">${description}</p><div class="sheet-large"><img src="${image.url}" width="${sheet.width}" height="${sheet.height}" alt="Ficha técnica completa de ${esc(sheet.title)}"></div>`, `<a class="btn" href="${image.url}" target="_blank" rel="noopener noreferrer">Ver tamaño original ↗</a><button type="button" class="btn" data-action="download-sheet" data-id="${esc(sheet.id)}">${icon('download')}Descargar PNG</button>${manualCopy ? '' : `<button type="button" class="btn btn-primary" data-action="copy-sheet" data-id="${esc(sheet.id)}">${icon('copy')}Copiar imagen</button>`}<button type="button" class="btn" data-close>Cerrar</button>`, 1250);
+ openModal(sheet.title, `<p class="subtext sheet-modal-description">${description}</p><div class="sheet-large"><img src="${image.url}" width="${sheet.width}" height="${sheet.height}" alt="Ficha técnica completa de ${esc(sheet.title)}"></div>`, `<a class="btn" href="${image.url}" target="_blank" rel="noopener noreferrer">Ver tamaño original ↗</a><button type="button" class="btn" data-action="download-sheet" data-id="${esc(sheet.id)}">${icon('download')}Descargar imagen</button>${manualCopy ? '' : `<button type="button" class="btn btn-primary" data-action="copy-sheet" data-id="${esc(sheet.id)}">${icon('copy')}Copiar imagen</button>`}<button type="button" class="btn" data-close>Cerrar</button>`, 1250);
 }
 
 async function copyTechnicalSheet(id, button) {
@@ -83,11 +93,11 @@ async function copyTechnicalSheet(id, button) {
   if (!navigator.clipboard?.write || typeof ClipboardItem === 'undefined') throw new Error('clipboard-unavailable');
   // PNG real en el portapapeles; funciona sin conexiones ni capturas de pantalla.
   const image = technicalSheetImage(id);
-  await navigator.clipboard.write([new ClipboardItem({'image/png': image.blob})]);
+  await navigator.clipboard.write([new ClipboardItem({'image/png': technicalSheetPng(image)})]);
   technicalSheetStatus('Imagen copiada. Pegala en WhatsApp con Ctrl+V.', false, id);
   toast('Imagen copiada. Abrí el chat de WhatsApp y pegala con Ctrl+V.');
  } catch (error) {
-  technicalSheetStatus('Podés copiarla con clic derecho o descargar el PNG.', true, id);
+  technicalSheetStatus('Podés copiarla con clic derecho o descargar la imagen.', true, id);
   try { showTechnicalSheet(sheet, true); }
   catch { toast('No se pudo abrir la ficha. Volvé a seleccionar el modelo.', true); }
  } finally {
@@ -101,9 +111,10 @@ function downloadTechnicalSheet(id) {
  const sheet = technicalSheet(id);
  if (!sheet) return;
  try {
-  download('Ficha-TVS-' + sheet.id + '.png', technicalSheetImage(id).blob, 'image/png');
-  technicalSheetStatus('PNG descargado. Ya podés adjuntarlo en WhatsApp.', false, id);
-  toast('Ficha descargada como imagen PNG.');
+  const image = technicalSheetImage(id), jpg = image.blob.type === 'image/jpeg';
+  download('Ficha-TVS-' + sheet.id + (jpg ? '.jpg' : '.png'), image.blob, image.blob.type);
+  technicalSheetStatus('Imagen descargada. Ya podés adjuntarlo en WhatsApp.', false, id);
+  toast('Ficha descargada como imagen.');
  } catch {
   toast('No se pudo descargar la ficha. Volvé a seleccionar el modelo.', true);
  }

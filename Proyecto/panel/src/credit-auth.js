@@ -51,3 +51,34 @@ document.addEventListener('click',async e=>{
  else if(b.dataset.auth==='copy-img'&&authShot){
   try{await navigator.clipboard.write([new ClipboardItem({'image/png':authPng()})]);toast('Imagen copiada. Pegala con Ctrl+V donde la vas a mandar.');}catch{toast('No se pudo copiar la imagen. Usá Descargar imagen.',true);}}
 });
+
+/* ---------- Mensajes rápidos al cliente ----------
+   Plantillas con el nombre y la moto ya puestos. Se corrigen antes de mandar; el panel solo abre el chat. */
+const MSG_TEMPLATES=[
+ ['seguimiento','Seguimiento',(n,m,a)=>`Buen día ${n}, le saluda ${a} de TVS Roosevelt San Miguel. ¿Pudo revisar la cotización${m?' de la '+m:''}? Quedo atento a cualquier duda.`],
+ ['documentos','Faltan documentos',(n)=>`Buen día ${n}, para continuar con su crédito nos hace falta:\n- \n\n¿Me lo puede enviar por este medio cuando pueda?`],
+ ['aprobado','Crédito aprobado',(n,m)=>`¡Buenas noticias, ${n}! Su crédito fue aprobado. ¿Cuándo puede pasar a la agencia para firmar y coordinar la entrega${m?' de su '+m:''}?`],
+ ['entrega','Moto lista para entrega',(n,m)=>`Buen día ${n}, su ${m||'moto'} ya está lista para entrega. ¿A qué hora le queda bien pasar por la agencia?`],
+];
+let msgTarget=null;
+function openClientMessages(clientId,credit){
+ const c=clientId?client(clientId):null,name=c?.namePending?'':(c?.name||credit?.name||''),model=stock(c?.stockId)?.label||credit?.model||'';
+ msgTarget={name:authShortName(name)||'',model:model?model.replace(/^TVS\s+/i,'TVS '):'' ,phone:whatsappNumber(c?.phone||credit?.phone||'')};
+ const advisor=String(db.settings.advisor||'').split(' ')[0]||'su asesor';msgTarget.advisor=advisor;
+ const first=MSG_TEMPLATES[0];
+ openModal('Mensaje para '+(name||'el cliente'),`<div class="msg-tabs" role="tablist">${MSG_TEMPLATES.map(([k,l],i)=>`<button type="button" class="btn btn-small" role="tab" aria-selected="${i===0}" data-msg-template="${k}">${esc(l)}</button>`).join('')}</div>
+ <div class="field full" style="margin-top:14px"><label for="msg-text">Mensaje (podés corregirlo antes de mandarlo)</label><textarea id="msg-text" rows="6" maxlength="2000">${esc(first[2](msgTarget.name,msgTarget.model,advisor))}</textarea></div>
+ <div class="row-actions" style="margin-top:12px"><button type="button" class="btn" data-msg="copy">Copiar mensaje</button><button type="button" class="btn btn-whatsapp" data-msg="whatsapp"${msgTarget.phone?'':' disabled title="Sin teléfono guardado"'}>${WA_ICON}Abrir WhatsApp con el mensaje</button></div>`,'',620);
+}
+document.addEventListener('click',async e=>{
+ const open=e.target.closest('[data-action=client-messages]');
+ if(open){const kind=open.dataset.kind,id=open.dataset.id;
+  if(kind==='credit'||kind==='flexi'){const f=(kind==='flexi'?db.flexiForms:db.creditForms||[])?.find(x=>x.id===id);if(f)openClientMessages(creditClientOf(f)?.id,f);}
+  else openClientMessages(id);return;}
+ const t=e.target.closest('[data-msg-template]');
+ if(t&&msgTarget){const tpl=MSG_TEMPLATES.find(x=>x[0]===t.dataset.msgTemplate);$('msg-text').value=tpl[2](msgTarget.name,msgTarget.model,msgTarget.advisor);document.querySelectorAll('[data-msg-template]').forEach(b=>b.setAttribute('aria-selected',b===t));return;}
+ const b=e.target.closest('[data-msg]');if(!b)return;const text=$('msg-text')?.value||'';
+ try{await navigator.clipboard.writeText(text);}catch{}
+ if(b.dataset.msg==='copy')toast('Mensaje copiado. Pegalo en el chat del cliente.');
+ else{const w=window.open('https://web.whatsapp.com/send?phone='+msgTarget.phone+'&text='+encodeURIComponent(text),'tvs-whatsapp');if(w){try{w.focus();}catch{}toast('Se abrió el chat con el mensaje. Si no aparece escrito, pegalo con Ctrl+V.');}else toast('El navegador bloqueó la ventana. Permití las ventanas emergentes para este archivo.',true);}
+});

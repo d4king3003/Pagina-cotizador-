@@ -21,6 +21,7 @@ const element = id => {
   close() { this.open = false; }, showModal() { this.open = true; },
   click() { if (this.download) downloads.push({name: this.download, blob: blobs.get(this.href)}); },
   classList: {toggle() {}, add() {}, remove() {}},
+  getContext() { return {drawImage() {}}; }, toBlob(cb, type) { cb(new Blob(['png'], {type})); },
   querySelector() { return null; }, querySelectorAll() { return []; }
  });
  return nodes.get(id);
@@ -31,6 +32,7 @@ for (const [, id, body] of html.matchAll(/<script[^>]*id="(technical-(?:sheets-c
 const context = {
  console, Intl, Date, Math, JSON, Number, String, Uint8Array, TextEncoder, TextDecoder,
  Blob, Response, DecompressionStream, atob, btoa, crypto: crypto.webcrypto,
+ createImageBitmap: async () => ({width: 2400, height: 1855}),
  setTimeout: () => ++sequence, clearTimeout() {},
  URL: {createObjectURL(blob) { const url = 'blob:test-' + ++sequence; blobs.set(url, blob); return url; }, revokeObjectURL(url) { blobs.delete(url); }},
  ClipboardItem: class { constructor(data) { this.data = data; } },
@@ -65,23 +67,23 @@ const sha = buffer => crypto.createHash('sha256').update(buffer).digest('hex');
   assert.equal((markup.match(/data-action="select-sheet"/g) || []).length, 10);
   assert(markup.includes('Copiar imagen'));
   const image = t.technicalSheetImage(sheet.id);
-  assert.equal(image.blob.type, 'image/png');
+  // Las fichas se guardan en JPEG (calidad 90) para que el panel pese menos.
+  assert.equal(image.blob.type, 'image/jpeg');
   const bytes = Buffer.from(await image.blob.arrayBuffer());
-  assert.equal(bytes.subarray(0, 8).toString('hex'), '89504e470d0a1a0a');
-  assert.equal(bytes.readUInt32BE(16), 2400);
-  assert.equal(bytes.readUInt32BE(20), 1855);
-  const original = fs.readFileSync(path.join(root, 'assets/fichas', manifest.find(item => item.id === sheet.id).file));
-  assert.equal(sha(bytes), sha(original), sheet.title + ': no se alteró la imagen');
+  assert.equal(bytes.subarray(0, 3).toString('hex'), 'ffd8ff');
+  assert(bytes.length < 1500000, sheet.title + ': la ficha comprimida pesa menos de 1.5 MB');
+  assert.equal(sheet.width, 2400);
+  assert.equal(sheet.height, 1855);
   const button = element('copy-' + sheet.id);
   button.innerHTML = 'Copiar imagen';
   await t.copyTechnicalSheet(sheet.id, button);
   assert.equal(button.disabled, false);
   assert.equal(written.length, 1);
-  assert.equal(sha(Buffer.from(await written[0].data['image/png'].arrayBuffer())), sha(original));
+  assert.equal((await written[0].data['image/png']).type, 'image/png');
   t.downloadTechnicalSheet(sheet.id);
   const download = downloads.at(-1);
-  assert.equal(download.name, 'Ficha-TVS-' + sheet.id + '.png');
-  assert.equal(sha(Buffer.from(await download.blob.arrayBuffer())), sha(original));
+  assert.equal(download.name, 'Ficha-TVS-' + sheet.id + '.jpg');
+  assert.equal(sha(Buffer.from(await download.blob.arrayBuffer())), sha(bytes));
  }
  t.ui.sheetSearch = 'raider';
  t.renderTechnicalSheets();
@@ -98,12 +100,12 @@ const sha = buffer => crypto.createHash('sha256').update(buffer).digest('hex');
  await t.copyTechnicalSheet('raider-125', button);
  assert.equal(element('modal').open, true);
  assert(element('modal').innerHTML.includes('clic derecho'));
- assert(element('modal').innerHTML.includes('Descargar PNG'));
+ assert(element('modal').innerHTML.includes('Descargar imagen'));
  assert.equal(button.disabled, false);
  context.ClipboardItem = undefined;
  await t.copyTechnicalSheet('sport-100', button);
  assert(element('modal').innerHTML.includes('Sport 100'));
  assert.equal(JSON.stringify(t.getDB()), before, 'Consultar/copiar fichas no modifica clientes ni ventas');
  assert.equal(storage.size, 0, 'Las imágenes no usan localStorage');
- console.log(JSON.stringify({sheets: catalog.length, resolution: '2400x1855', exactPNGBytes: 'passed for all 10', clipboardImagePayload: 'passed for all 10', download: 'passed for all 10', search: 'passed', clipboardDeniedFallback: 'passed', missingClipboardFallback: 'passed', clientDataUnchanged: true}));
+ console.log(JSON.stringify({sheets: catalog.length, resolution: '2400x1855', jpegQuality90: 'passed for all 10', clipboardImagePayload: 'passed for all 10', download: 'passed for all 10', search: 'passed', clipboardDeniedFallback: 'passed', missingClipboardFallback: 'passed', clientDataUnchanged: true}));
 })().catch(error => { console.error(error); process.exit(1); });

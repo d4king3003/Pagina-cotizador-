@@ -160,7 +160,13 @@ credit_docs+='\n'+(ROOT/'src/flexi-docs.js').read_text().replace('/*FLEXI_ASSETS
 credit_docs+='\n'+(ROOT/'src/credit-auth.js').read_text()
 # Lector de capturas (OCR) sin internet: se guarda como texto y solo se usa al pegar una captura de SAP.
 OCR=ROOT/'src/vendor/ocr'
-ocr_tags=''.join(f'<script type="text/plain" id="{i}">'+base64.b64encode((OCR/n).read_bytes()).decode()+'</script>' for i,n in (('tvs-ocr-worker','worker.min.js'),('tvs-ocr-core','tesseract-core-simd-lstm.wasm.js'),('tvs-ocr-eng','eng.traineddata.gz')))
+# El núcleo y el trabajador son texto: van tal cual (sin base64, ~1.3 MB menos). Solo el idioma (binario) va en base64.
+def _ocr_raw(n):
+    t=(OCR/n).read_text()
+    assert '</script' not in t.lower() and '<!--' not in t
+    return t
+ocr_tags=''.join(f'<script type="text/plain" id="{i}" data-raw="1">'+_ocr_raw(n)+'</script>' for i,n in (('tvs-ocr-worker','worker.min.js'),('tvs-ocr-core','tesseract-core-simd-lstm.wasm.js')))
+ocr_tags+='<script type="text/plain" id="tvs-ocr-eng">'+base64.b64encode((OCR/'eng.traineddata.gz').read_bytes()).decode()+'</script>'
 ocr_tags+='<script type="text/plain" id="tvs-ocr-lib">'+(OCR/'tesseract.min.js').read_text().replace('</','<\\/')+'</script>'
 app_source=app_source.replace('/*INITIAL_BACKUP*/null',(ROOT/'data/initial-backup.json').read_text().replace('</','<\\/'))
 cash=(ROOT/'src/cash-quote.js').read_text().replace('/*CASH_SPEC_DATA*/null',(ROOT/'data/cash-specs.json').read_text().replace('</','<\\/')).replace('/*CASH_BRANDING*/null',json.dumps(branding,ensure_ascii=False).replace('</','<\\/'))
@@ -168,6 +174,12 @@ catalog=json.loads((ROOT/'data/fichas.json').read_text())
 assets=[]
 for sheet in catalog:
     image=(ROOT/'assets/fichas'/sheet.pop('file')).read_bytes()
+    # Las fichas van en JPEG calidad 90 (sin submuestreo de color): se ven igual y pesan ~4 veces menos que el PNG.
+    try:
+        from PIL import Image as _Img; import io as _io
+        _b=_io.BytesIO();_Img.open(_io.BytesIO(image)).convert('RGB').save(_b,'JPEG',quality=90,subsampling=0,optimize=True,progressive=True);image=_b.getvalue();sheet['mime']='image/jpeg'
+    except ImportError:
+        sheet['mime']='image/png'
     preview=(ROOT/'assets/fichas'/sheet.pop('preview')).read_bytes()
     sheet['thumbnail']='data:image/jpeg;base64,'+base64.b64encode(preview).decode()
     assets.append('<script type="application/octet-stream" id="technical-sheet-'+sheet['id']+'">'+base64.b64encode(image).decode()+'</script>')

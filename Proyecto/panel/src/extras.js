@@ -10,12 +10,12 @@ function backupStatus(){
  const last=readLocal(BACKUP_KEY),snooze=readLocal(BACKUP_SNOOZE_KEY),now=today();
  if(demo||!db.clients.length||(snooze&&snooze>=now))return null;
  if(!last)return {days:null};
- const days=daysBetween(last,now);return days>=BACKUP_DAYS?{days}:null;
+ const days=daysBetween(last,now);return days>=BACKUP_DAYS?{days,last}:null;
 }
 function renderBackupBanner(){
  const el=$('backup-banner');if(!el)return;const s=backupStatus();el.hidden=!s;if(!s)return;
- const text=s.days===null?'Todavía no hay un respaldo descargado en esta PC.':`Tu último respaldo en esta PC fue hace ${s.days} días.`;
- el.innerHTML=`<span>${icon('download')}<strong>${esc(text)}</strong> Tus datos viven solo en este navegador.</span><span class="backup-banner-actions"><button class="btn btn-small btn-primary" data-action="export-json">Descargar respaldo</button><button class="btn btn-small btn-quiet" data-action="backup-later">Más tarde</button></span>`;
+ const text=s.days===null?'Todavía no hay un respaldo descargado en esta PC.':`Tu último respaldo fue el ${fmtDate(s.last)} (hace ${s.days} días).`;
+ el.innerHTML=`<span>${icon('download')}<strong>${esc(text)}</strong> Tus datos viven solo en este navegador.</span><span class="backup-banner-actions"><button class="btn btn-small btn-primary" data-action="export-json">Descargar respaldo</button><button class="btn btn-small btn-quiet" data-action="backup-later">Recordame en una semana</button></span>`;
 }
 const exportJSONBase=exportJSON;
 exportJSON=function(){exportJSONBase();writeLocal(BACKUP_KEY,today());renderBackupBanner();};
@@ -79,7 +79,7 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('[data-action]');if(!b)return;
  if(b.dataset.action==='quick-search')openQuickSearch();
  else if(b.dataset.action==='whatsapp-client')openClientWhatsApp(b.dataset.id);
- else if(b.dataset.action==='backup-later'){writeLocal(BACKUP_SNOOZE_KEY,today());renderBackupBanner();}
+ else if(b.dataset.action==='backup-later'){const [y,m,d]=today().split('-').map(Number);writeLocal(BACKUP_SNOOZE_KEY,new Date(Date.UTC(y,m-1,d+BACKUP_DAYS-1)).toISOString().slice(0,10));renderBackupBanner();toast('Te lo recuerdo en una semana.');}
 });
 
 /* ---------- Clientes repetidos ----------
