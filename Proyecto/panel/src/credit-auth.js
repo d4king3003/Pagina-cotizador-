@@ -87,16 +87,21 @@ document.addEventListener('click',async e=>{
    Arma un borrador de Outlook (.eml con X-Unsent: 1) con destinatarios, asunto, cuerpo y adjuntos (Buró y DUI en PDF).
    No se envía: Outlook lo abre como correo nuevo para adjuntar la captura de la autorización y tocar Enviar. */
 const PRECAL_TO='precalificacion@crediopciones.com',PRECAL_CC='Xiomara.romero@tvs.com.sv';
+// Firma de los correos (imagen PNG en base64): va dentro del correo, al final.
+const MAIL_SIGNATURE=/*MAIL_SIGNATURE*/'';
 const emlB64=bytes=>{let s='';const b=bytes instanceof Uint8Array?bytes:new TextEncoder().encode(bytes);for(let i=0;i<b.length;i+=0x8000)s+=String.fromCharCode(...b.subarray(i,i+0x8000));return btoa(s).replace(/.{76}/g,'$&\r\n');};
 // Asunto con tildes: palabras codificadas de máximo ~45 bytes cada una (lo que piden los correos).
 function emlWord(t){if(/^[\x20-\x7e]*$/.test(t))return t;const enc=new TextEncoder(),parts=[];let cur='';
  for(const ch of t){if(enc.encode(cur+ch).length>45){parts.push(cur);cur='';}cur+=ch;}if(cur)parts.push(cur);
  return parts.map(x=>'=?UTF-8?B?'+emlB64(x).replace(/\r\n/g,'')+'?=').join('\r\n ');}
 const emlFile=n=>String(n).normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^\w .()-]+/g,' ').replace(/\s+/g,' ').trim();
-function emlBuild({to,cc,subject,html,files}){
- const bd='----=_TVS_'+Math.random().toString(36).slice(2);
+function emlBuild({to,cc,subject,html,files,inline}){
+ const bd='----=_TVS_'+Math.random().toString(36).slice(2),rel=bd+'_rel';
  const head=['X-Unsent: 1','To: '+to,'Cc: '+cc,'Subject: '+emlWord(subject),'MIME-Version: 1.0','Content-Type: multipart/mixed; boundary="'+bd+'"','',''].join('\r\n');
- let body='--'+bd+'\r\nContent-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n'+emlB64(html)+'\r\n';
+ const htmlPart='Content-Type: text/html; charset=UTF-8\r\nContent-Transfer-Encoding: base64\r\n\r\n'+emlB64(html)+'\r\n';
+ let body='--'+bd+'\r\n';
+ if(inline){body+='Content-Type: multipart/related; boundary="'+rel+'"\r\n\r\n--'+rel+'\r\n'+htmlPart+'--'+rel+'\r\nContent-Type: image/png; name="firma.png"\r\nContent-Transfer-Encoding: base64\r\nContent-ID: <'+inline.cid+'>\r\nContent-Disposition: inline; filename="firma.png"\r\n\r\n'+inline.b64.replace(/.{76}/g,'$&\r\n')+'\r\n--'+rel+'--\r\n';}
+ else body+=htmlPart;
  for(const f of files){const n=emlFile(f.name);body+='--'+bd+'\r\nContent-Type: application/pdf; name="'+n+'"\r\nContent-Disposition: attachment; filename="'+n+'"\r\nContent-Transfer-Encoding: base64\r\n\r\n'+emlB64(f.bytes)+'\r\n';}
  return head+body+'--'+bd+'--\r\n';
 }
@@ -110,10 +115,10 @@ async function creditPrecalEmail(id){
   if(saved?.front||saved?.back){try{const pdf=await duiPDF(saved.front,saved.back,f.name);files.push({name:duiFileName(f.name),bytes:new Uint8Array(await pdf.arrayBuffer())});duiOk=true;}catch(err){notes.push('el DUI ('+(err?.message||'error')+')');}}}
  if(!duiOk&&!notes.some(n=>n.startsWith('el DUI')))notes.push('el DUI (no hay fotos guardadas: abrí Editar y pegá frente y reverso)');
  const esc2=s=>esc(s);
- const html=`<div style="font-family:Calibri,Arial,sans-serif;font-size:11pt">Buen día estimados, su apoyo con precalificación para plan 7/3.<br><br>Cliente: ${esc2(name)}<br>DUI: ${esc2(f.dui)}<br><br>Saludos,<br>${esc2(db.settings.advisor||'')}<br>TVS Roosevelt San Miguel</div>`;
- const eml=emlBuild({to:PRECAL_TO,cc:PRECAL_CC,subject:`PRECALIFICACION PARA PLAN 7/3 ${name} | TVS ROOSEVELT`,html,files});
+ const html=`<div style="font-family:Calibri,Arial,sans-serif;font-size:11pt">Buen día estimados, su apoyo con precalificación para plan 7/3.<br><br>Cliente: ${esc2(name)}<br>DUI: ${esc2(f.dui)}<br><br><br>${MAIL_SIGNATURE?'<img src="cid:firma-tvs" width="960" height="211" alt="Daniel Campos · Asesor de ventas · TVS Roosevelt San Miguel" style="display:block;max-width:100%;height:auto">':`Saludos,<br>${esc2(db.settings.advisor||'')}<br>TVS Roosevelt San Miguel`}</div>`;
+ const eml=emlBuild({to:PRECAL_TO,cc:PRECAL_CC,subject:`PRECALIFICACION PARA PLAN 7/3 ${name} | TVS ROOSEVELT`,html,files,inline:MAIL_SIGNATURE?{cid:'firma-tvs',b64:MAIL_SIGNATURE}:null});
  download('Precalificacion 7-3 - '+emlFile(name)+'.eml',new Blob([eml],{type:'message/rfc822'}),'message/rfc822');
  if(typeof eventFor==='function'&&f.clientId){const next=clone(db),c=next.clients.find(x=>x.id===f.clientId);if(c){eventFor(c,'Correo de precalificación 7/3 preparado.');commit(next,'');}}
- toast(notes.length?`Correo descargado, pero sin ${notes.join(' ni ')}. Abrilo: se abre en Outlook listo para adjuntar la autorización.`:'Correo descargado con el Buró y el DUI. Abrilo: se abre en Outlook como correo nuevo; adjuntá la captura de la autorización y tocá Enviar.',!!notes.length);
+ toast(notes.length?`Correo descargado, pero sin ${notes.join(' ni ')}. Abrilo: se abre en Outlook listo para adjuntar la autorización.`:'Correo listo con el Buró y el DUI. Si no se abrió solo, tocá el archivo descargado: Outlook lo abre como correo nuevo; adjuntá la autorización y tocá Enviar.',!!notes.length);
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-action=credit-precal-email]');if(b)creditPrecalEmail(b.dataset.id);});

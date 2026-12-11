@@ -157,7 +157,7 @@ filler=re.sub(r'/\*[\s\S]*?\*/','',(ROOT/'src/monge-filler.js').read_text())
 filler=''.join(line.strip() for line in filler.splitlines())
 monge_bm='javascript:'+quote(filler,safe="()!*',;:=+-_./~[]{}?&$@<>|^")
 credit_docs+='\n'+(ROOT/'src/flexi-docs.js').read_text().replace('/*FLEXI_ASSETS*/null',json.dumps(flexi_assets)).replace('/*MONGE_FORM*/null',(ROOT/'data/monge-form.json').read_text().strip()).replace("/*MONGE_BOOKMARKLET*/''",json.dumps(monge_bm))
-credit_docs+='\n'+(ROOT/'src/credit-auth.js').read_text()
+credit_docs+='\n'+(ROOT/'src/credit-auth.js').read_text().replace("/*MAIL_SIGNATURE*/''",json.dumps(base64.b64encode((ROOT/'assets/brand/firma-correo.png').read_bytes()).decode()))
 # Lector de capturas (OCR) sin internet: se guarda como texto y solo se usa al pegar una captura de SAP.
 OCR=ROOT/'src/vendor/ocr'
 # El núcleo y el trabajador son texto: van tal cual (sin base64, ~1.3 MB menos). Solo el idioma (binario) va en base64.
@@ -205,7 +205,7 @@ print(json.dumps({'output':str(ROOT/'dist/index.html'),'bytes':len(html.encode()
 # ===== App de Android: solo Cotizar y Fichas técnicas (dist/app.html) =====
 # Sin oficina 3D, lector de capturas ni documentos de crédito y entrega, para que la app pese menos.
 app_mode=(ROOT/'src/app-mode.js').read_text()
-credit_light=(ROOT/'src/credit-docs.js').read_text().replace('/*CREDIT_LOGOS*/null','null')+'\n'+(ROOT/'src/credit-originals.js').read_text()+'\n'+(ROOT/'src/delivery-docs.js').read_text()+'\n'+(ROOT/'src/credit-auth.js').read_text()
+credit_light=(ROOT/'src/credit-docs.js').read_text().replace('/*CREDIT_LOGOS*/null','null')+'\n'+(ROOT/'src/credit-originals.js').read_text()+'\n'+(ROOT/'src/delivery-docs.js').read_text()+'\n'+(ROOT/'src/credit-auth.js').read_text().replace("/*MAIL_SIGNATURE*/''",json.dumps(base64.b64encode((ROOT/'assets/brand/firma-correo.png').read_bytes()).decode()))
 app_only=(ROOT/'src/app.js').read_text().replace('/*INITIAL_BACKUP*/null',(ROOT/'data/initial-backup.json').read_text().replace('</','<\\/'))
 _start="applyTheme();navigate(location.hash.slice(1)||'resumen');"
 assert app_only.count(_start)==1
