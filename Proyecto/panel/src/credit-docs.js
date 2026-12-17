@@ -106,6 +106,7 @@ function creditStatusCell(f){
   else idle=`<small class="credit-idle ${n>=3?'is-red':'is-amber'}">${n>=3?'Sin avanzar · ':''}${n===1?'1 día':n+' días'} sin actualizar</small>`;
  }
  if(c.stage==='Vendido')idle='<small class="credit-idle is-green">Venta cerrada</small>';
+ if(c.stage==='No continuó')idle='<small class="credit-idle is-red">Proceso cerrado</small>';
  return `<td class="credit-status">${inlineSelect(c,'stage',STAGES).replace('class="inline-select"','class="inline-select '+creditStageClass(c.stage)+'"')}${idle}</td>`;
 }
 function creditStageClass(st){return st==='Vendido'?'is-sold':st==='No continuó'?'is-lost':'';}
