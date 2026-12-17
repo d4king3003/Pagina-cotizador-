@@ -105,8 +105,11 @@ function creditStatusCell(f){
   if(n===0)idle='<small class="credit-idle">Actualizado hoy</small>';
   else idle=`<small class="credit-idle ${n>=3?'is-red':'is-amber'}">${n>=3?'Sin avanzar · ':''}${n===1?'1 día':n+' días'} sin actualizar</small>`;
  }
- return `<td class="credit-status">${inlineSelect(c,'stage',STAGES)}${idle}</td>`;
+ if(c.stage==='Vendido')idle='<small class="credit-idle is-green">Venta cerrada</small>';
+ return `<td class="credit-status">${inlineSelect(c,'stage',STAGES).replace('class="inline-select"','class="inline-select '+creditStageClass(c.stage)+'"')}${idle}</td>`;
 }
+function creditStageClass(st){return st==='Vendido'?'is-sold':st==='No continuó'?'is-lost':'';}
+if(typeof document!=='undefined')document.addEventListener('change',e=>{const el=e.target;if(el?.matches?.('.credit-status .inline-select')){el.classList.remove('is-sold','is-lost');const k=creditStageClass(el.value);if(k)el.classList.add(k);}});
 function creditPanel(){
  const list=[...(db.creditForms||[])].filter(creditInMonth).sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)));
  const rows=list.map(f=>{const q=creditQuote(f),chosen=q.terms.find(t=>t.months===f.months);return `<tr><td><strong>${esc(f.name)}</strong><small>DUI ${esc(f.dui)}${f.phone?' · '+esc(f.phone):''} · ${esc(fmtDate(String(f.updatedAt).slice(0,10)))}</small></td><td>${f.model?esc(f.model):'<span class="subtext">Sin moto</span>'}<small>${f.price?'$'+creditMoney(f.price)+' · prima $'+creditMoney(creditNetDown(f)):'Sin precio'}</small></td><td>${chosen&&f.price?'$'+creditMoney(chosen.payment)+'<small>'+f.months+' cuotas</small>':'—'}</td>${creditStatusCell(f)}<td><div class="table-actions credit-pdf-actions"><button class="btn" data-action="credit-precal-email" data-id="${esc(f.id)}" title="Borrador de Outlook a Crediopciones con el Buró y el DUI adjuntos">${icon('download')}Correo precalificación</button><button class="btn" data-action="credit-edit" data-id="${esc(f.id)}">Editar</button>${rowMenu(`<button class="btn" data-action="client-messages" data-kind="credit" data-id="${esc(f.id)}">Mensajes al cliente</button><button class="btn" data-action="credit-print-menu" data-id="${esc(f.id)}">Imprimir Buró, Cotizador o Solicitud</button><button class="btn" data-action="credit-office-menu" data-id="${esc(f.id)}">Excel/Word original lleno</button>`)}</div></td></tr>`;}).join('');
