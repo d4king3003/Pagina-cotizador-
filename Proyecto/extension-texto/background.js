@@ -1,15 +1,18 @@
-// Se activa solo al tocar el ícono o con Alt+Shift+T (permiso activeTab): no lee ninguna página por su cuenta.
-chrome.action.onClicked.addListener(async tab => {
+// Se activa solo al tocar el ícono o con los atajos (permiso activeTab): no lee ninguna página por su cuenta.
+async function launch(tab, mode) {
   try {
     await chrome.scripting.insertCSS({ target: { tabId: tab.id }, files: ['select.css'] });
-    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['select.js'] });
+    await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: m => { window.__ctpMode = m; }, args: [mode || null] });
+    await chrome.scripting.executeScript({ target: { tabId: tab.id }, files: ['detect.js', 'select.js'] });
   } catch {
     // Páginas internas de Chrome y la tienda de extensiones no dejan entrar a ninguna extensión.
     chrome.action.setBadgeText({ tabId: tab.id, text: '✕' });
     chrome.action.setTitle({ tabId: tab.id, title: 'Chrome no deja leer esta página. Probá en otra.' });
     setTimeout(() => chrome.action.setBadgeText({ tabId: tab.id, text: '' }), 2500);
   }
-});
+}
+chrome.action.onClicked.addListener(tab => launch(tab));
+chrome.commands.onCommand.addListener((cmd, tab) => { if (cmd === 'leer-numeros' && tab) launch(tab, 'numbers'); });
 
 let creating = null;
 async function ensureOffscreen() {
@@ -36,25 +39,36 @@ async function crop(dataUrl, rect, viewW) {
   return blobToDataUrl(await c.convertToBlob({ type: 'image/png' }));
 }
 
+// Última área marcada por pestaña, para poder releerla en el otro modo.
+const lastImage = new Map();
+async function read(tabId, url, image, mode, id) {
+  chrome.tabs.sendMessage(tabId, { type: 'reading', mode });
+  await ensureOffscreen();
+  const res = await chrome.runtime.sendMessage({ target: 'offscreen', type: 'ocr', image, mode });
+  const text = res?.text || '';
+  if (text) { if (id) await updateHistory(id, text); else id = await addHistory(text, url); }
+  chrome.tabs.sendMessage(tabId, { type: 'result', text, id: id || '', mode, copied: !!res?.copied, error: res?.error || '' });
+}
 chrome.runtime.onMessage.addListener((msg, sender) => {
   if (msg.type === 'open-history') { openHistory(); return; }
   if (msg.type === 'history-update') { updateHistory(msg.id, msg.text); return; }
-  if (msg.type !== 'region' || !sender.tab) return;
-  const tabId = sender.tab.id;
-  (async () => {
+  if (!sender.tab) return;
+  const tabId = sender.tab.id, fail = err => chrome.tabs.sendMessage(tabId, { type: 'result', text: '', copied: false, error: String(err?.message || err) });
+  if (msg.type === 'region') (async () => {
     try {
       const shot = await chrome.tabs.captureVisibleTab(sender.tab.windowId, { format: 'png' });
-      chrome.tabs.sendMessage(tabId, { type: 'reading' });
       const image = await crop(shot, msg.rect, msg.viewW);
-      await ensureOffscreen();
-      const res = await chrome.runtime.sendMessage({ target: 'offscreen', type: 'ocr', image });
-      const text = res?.text || '', id = text ? await addHistory(text, sender.tab.url) : '';
-      chrome.tabs.sendMessage(tabId, { type: 'result', text, id, copied: !!res?.copied, error: res?.error || '' });
-    } catch (err) {
-      chrome.tabs.sendMessage(tabId, { type: 'result', text: '', copied: false, error: String(err?.message || err) });
-    }
+      lastImage.set(tabId, image);
+      await read(tabId, sender.tab.url, image, msg.mode, '');
+    } catch (err) { fail(err); }
+  })();
+  if (msg.type === 'reread') (async () => {
+    const image = lastImage.get(tabId);
+    if (!image) { fail(new Error('Ya no tengo esa área guardada. Marcala otra vez.')); return; }
+    try { await read(tabId, sender.tab.url, image, msg.mode, msg.id); } catch (err) { fail(err); }
   })();
 });
+chrome.tabs.onRemoved.addListener(id => lastImage.delete(id));
 
 // ---------- Historial: solo en este Chrome (chrome.storage.local), últimos 100 textos ----------
 const HISTORY_MAX = 100;

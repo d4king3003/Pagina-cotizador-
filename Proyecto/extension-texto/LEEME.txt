@@ -16,6 +16,23 @@ USAR
 2. Arrastrá un rectángulo sobre el texto (Esc cancela).
 3. El texto queda copiado: pegalo con Ctrl+V. Si algo salió mal leído, corregilo en la tarjeta y tocá Copiar.
 
+DATOS ENCONTRADOS
+- Debajo del texto leído salen botones con los datos que encontró: DUI, NIT, teléfono, correo, motor, chasis, placa y otros códigos.
+  Tocá uno y copia solo ese dato.
+- El DUI se revisa con su dígito verificador. Si dice "revisar" (en amarillo), algún número quedó mal leído: comparalo con el original.
+- El correo también sale con "revisar" cuando el lector confundió la @.
+
+MODO NÚMEROS Y CÓDIGOS
+- Al marcar el área, arriba elegís "Texto" o "Números y códigos". La extensión recuerda el último que usaste.
+- Alt+Shift+N empieza directo en modo números.
+- En ese modo solo acepta mayúsculas, números y guiones, y corrige letras que parecen números (O por 0, S por 5…)
+  en las piezas que son casi todo números. Sirve para marcar solo el DUI, el motor o el chasis.
+- En la tarjeta, "Releer como…" vuelve a leer la misma área en el otro modo.
+
+LETRA A MANO
+- El lector está hecho para letra impresa o de pantalla (SAP, páginas, fotos de documentos). Con letra a mano falla mucho;
+  para eso es más rápido escribirlo.
+
 HISTORIAL
 - Cada texto leído queda guardado (los últimos 100). Si lo corregís en la tarjeta y tocás Copiar, se guarda la versión corregida.
 - Para verlo: "Ver historial" en la tarjeta, o clic derecho en el ícono de la extensión > "Ver historial de textos".
