@@ -34,13 +34,17 @@
     for (const m of text.matchAll(/([\w.+-]{3,})\s?(?:E|e|©|\(a\)|@)\s?(gmail|hotmail|yahoo|outlook|icloud|live)\s?\.\s?(com|es|com\.sv)\b/gi))
       add('Correo', `${m[1]}@${m[2]}.${m[3]}`.toLowerCase(), m[0].includes('@') ? '' : 'revisar');
 
-    // Motor y chasis cuando la línea los nombra.
-    for (const line of up.split('\n')) {
-      const motor = line.match(/MOTOR\W{0,3}(?:N[ºO°.]*\W{0,3})?([A-Z0-9][A-Z0-9-]{5,})/);
-      if (motor && realDigits(motor[1]) >= 3) add('Motor', motor[1]);
-      const chasis = line.match(/(?:CHAS[IÍ]S|VIN|SERIE)\W{0,3}(?:N[ºO°.]*\W{0,3})?([A-Z0-9][A-Z0-9-]{5,})/);
-      if (chasis && realDigits(chasis[1]) >= 3) add('Chasis', chasis[1]);
-    }
+    // Motor y chasis cuando el texto los nombra. En tablas (como SAP) el número puede quedar en la línea de abajo.
+    const lines = up.split('\n').map(l => l.trim()).filter(Boolean);
+    const LABELS = [['Motor', /MOTOR/], ['Chasis', /CHAS[IÍ]S|\bVIN\b|\bSERIE\b/]];
+    const codeAt = s => { const m = s.match(/^\W{0,3}(?:N[ºO°.]*\W{0,3})?([A-Z0-9][A-Z0-9-]{5,})/); return m && realDigits(m[1]) >= 3 ? m[1] : ''; };
+    lines.forEach((line, n) => {
+      for (const [kind, re] of LABELS) {
+        const m = line.match(re); if (!m) continue;
+        const value = codeAt(line.slice(m.index + m[0].length)) || (n + 1 < lines.length && !LABELS.some(([, r]) => r.test(lines[n + 1])) ? codeAt(lines[n + 1]) : '');
+        if (value) add(kind, value);
+      }
+    });
     // VIN: 17 letras y números sin I, O ni Q.
     for (const m of up.matchAll(/\b[A-HJ-NPR-Z0-9]{17}\b/g)) if (realDigits(m[0]) >= 4 && /[A-Z].*[A-Z]/.test(m[0])) add('Chasis', m[0]);
 
