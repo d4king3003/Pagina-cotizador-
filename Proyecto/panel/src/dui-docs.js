@@ -22,7 +22,7 @@ async function duiSave(){
 }
 
 /* ---------- Formulario activo ---------- */
-const duiFormEl=()=>$('credit-form')||$('delivery-form')||$('flexi-form');
+const duiFormEl=()=>$('credit-form')||$('delivery-form')||$('flexi-form')||document.querySelector('#record-form[data-form="client"]');
 function duiStatus(msg,bad=false,actions=''){
  const box=$('dui-status');if(!box)return;
  box.innerHTML=esc(msg)+actions;box.hidden=!msg;box.classList.toggle('bad',!!bad);
@@ -52,11 +52,17 @@ function duiRender(){
 if(globalThis.MutationObserver)new MutationObserver(()=>{
  const form=duiFormEl();
  if(!form||form.querySelector('#dui-block'))return;
- const kind=form.id;
- // Crédito: después de «Cliente del panel». Entrega: antes de «Datos de SAP».
- const anchor=kind==='credit-form'?form.querySelector('.credit-step'):form.querySelector('h3.section-label');
- if(!anchor)return;
- anchor.insertAdjacentHTML('beforebegin',duiBlock());
+ const kind=form.dataset.form==='client'?'client-form':form.id;
+ if(kind==='client-form'){
+  // Ficha del cliente: arriba de todo, para llenar nombre y DUI con las fotos.
+  const grid=form.querySelector('.form-grid');if(!grid)return;
+  grid.insertAdjacentHTML('afterbegin',`<div class="field full dui-client">${duiBlock()}</div>`);
+ }else{
+  // Crédito: después de «Cliente del panel». Entrega: antes de «Datos de SAP».
+  const anchor=kind==='credit-form'?form.querySelector('.credit-step'):form.querySelector('h3.section-label');
+  if(!anchor)return;
+  anchor.insertAdjacentHTML('beforebegin',duiBlock());
+ }
  duiState={front:null,back:null,key:'',form:kind};duiLastFound={};duiAuto={};
  duiRender();duiReloadFromField();
 }).observe(document.documentElement,{childList:true,subtree:true});
@@ -297,7 +303,8 @@ const DUI_LABELS={address:'dirección',name:'nombre',dui:'DUI',birth:'nacimiento
 function duiApply(found,overwrite=false){
  const form=duiFormEl();if(!form)return {filled:[],diff:[]};
  const vals={...found};
- if(form.id==='credit-form'){delete vals.age;delete vals.occupation;delete vals.departamento;delete vals.municipio;}
+ if(form.dataset.form==='client'){for(const k of Object.keys(vals))if(!['name','dui'].includes(k))delete vals[k];}
+ else if(form.id==='credit-form'){delete vals.age;delete vals.occupation;delete vals.departamento;delete vals.municipio;}
  else{if(form.id!=='flexi-form')delete vals.address;if(vals.birth)vals.age=duiAge(vals.birth);delete vals.birth;delete vals.sex;}
  const filled=[],diff=[];
  for(let [k,v] of Object.entries(vals).sort(([a],[b])=>(b==='departamento')-(a==='departamento'))){
@@ -408,7 +415,7 @@ document.addEventListener('change',e=>{
  const side=e.target.dataset?.duiFile;
  if(side&&e.target.files?.[0]){duiHandleImage(e.target.files[0],side);e.target.value='';}
 });
-document.addEventListener('input',e=>{if(e.target.name==='dui'&&e.target.closest?.('#credit-form,#delivery-form,#flexi-form')){if(duiState.front||duiState.back)duiSave();else duiReloadFromField();}});
+document.addEventListener('input',e=>{if(e.target.name==='dui'&&e.target.closest?.('#credit-form,#delivery-form,#flexi-form,#record-form[data-form="client"]')){if(duiState.front||duiState.back)duiSave();else duiReloadFromField();}});
 document.addEventListener('change',e=>{if(e.target.name==='creditId'&&e.target.closest?.('#delivery-form'))setTimeout(duiReloadFromField,50);});
 document.addEventListener('dragover',e=>{const z=e.target.closest?.('#dui-paste');if(z){e.preventDefault();z.classList.add('drag');}});
 document.addEventListener('dragleave',e=>{e.target.closest?.('#dui-paste')?.classList.remove('drag');});

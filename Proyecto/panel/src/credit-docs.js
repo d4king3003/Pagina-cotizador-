@@ -152,7 +152,7 @@ function openCreditForm(id='',clientId=''){
 }
 function clientPrefill(clientId){
  const c=client(clientId);if(!c)return {};const s=stock(c.stockId);
- return {clientId,name:c.namePending?'':c.name,phone:(c.phone||'').replace(/^\+503\s?/,'').replace(/\s/g,''),model:s?.label||'',year:s?.year||'',price:c.price??s?.price??null};
+ return {clientId,name:c.namePending?'':c.name,dui:c.dui||'',phone:(c.phone||'').replace(/^\+503\s?/,'').replace(/\s/g,''),model:s?.label||'',year:s?.year||'',price:c.price??s?.price??null};
 }
 function readCreditForm(form){
  const fd=new FormData(form),text=k=>String(fd.get(k)??'').trim(),number=k=>{const raw=text(k);if(raw==='')return null;const n=Number(raw);if(!Number.isFinite(n)||n<0||n>1e10)throw Error('Revisá el valor numérico de '+k+'.');return Math.round(n*100)/100;};
@@ -190,7 +190,7 @@ function creditSyncClient(next,rec,isNew,phoneChoice=''){
  }
  const modelKey=norm(rec.model||'').replace(/^TVS/,''),st=modelKey?next.stock.find(s=>norm(s.label).replace(/^TVS/,'')===modelKey):null;
  if(!c){
-  c={id:uid(),name:rec.name,phone:rec.phone||'',stockId:st?.id||'',stage,source:'Otro',paymentMode:'Crédito',nextFollow:'',notes:'',recordDate:today(),price:rec.price??null,documentation:'',plates:'',saleId:'',archived:false,createdAt:new Date().toISOString(),history:[]};
+  c={id:uid(),name:rec.name,dui:rec.dui||'',phone:rec.phone||'',stockId:st?.id||'',stage,source:'Otro',paymentMode:'Crédito',nextFollow:'',notes:'',recordDate:today(),price:rec.price??null,documentation:'',plates:'',saleId:'',archived:false,createdAt:new Date().toISOString(),history:[]};
   next.clients.push(c);
   if(typeof eventFor==='function')eventFor(c,'Cliente agregado desde Ingresar crédito.');
  }else{
@@ -201,6 +201,7 @@ function creditSyncClient(next,rec,isNew,phoneChoice=''){
   }
   if(c.namePending&&rec.name){c.name=rec.name;c.namePending=false;}
   if(!c.phone&&rec.phone)c.phone=rec.phone;
+  if(!c.dui&&rec.dui)c.dui=rec.dui;
   if(!c.stockId&&st)c.stockId=st.id;
   if((c.price===null||c.price===undefined)&&rec.price!=null)c.price=rec.price;
   if(c.paymentMode==='Por definir')c.paymentMode='Crédito';
@@ -428,7 +429,7 @@ document.addEventListener('input',e=>{if(!e.target.closest('#credit-form'))retur
 document.addEventListener('change',e=>{
  if(!e.target.closest('#credit-form'))return;
  if(e.target.name==='months')updateCreditPreview();
- if(e.target.name==='clientId'&&e.target.value){const form=$('credit-form'),p=clientPrefill(e.target.value);for(const k of ['name','phone','model','year','price'])if(form[k]&&!form[k].value&&p[k]!==undefined&&p[k]!==null)form[k].value=p[k];updateCreditPreview();}
+ if(e.target.name==='clientId'&&e.target.value){const form=$('credit-form'),p=clientPrefill(e.target.value);for(const k of ['name','dui','phone','model','year','price'])if(form[k]&&!form[k].value&&p[k]!==undefined&&p[k]!==null&&p[k]!==''){form[k].value=p[k];if(k==='dui')form.dui.dispatchEvent(new Event('input',{bubbles:true}));}updateCreditPreview();}
  if(e.target.name==='dui'){try{e.target.value=normalizeDUI(e.target.value);}catch{}}
  // Al elegir la moto se completan el precio y el año guardados en Motos y precios (si están vacíos)
  if(e.target.name==='model'){const form=$('credit-form'),key=norm(e.target.value).replace(/^TVS/,''),s=db.stock.find(s=>norm(s.label).replace(/^TVS/,'')===key);
