@@ -1,0 +1,23 @@
+COPIAR TEXTO DE PANTALLA (extensión para Chrome)
+
+Marcá una parte de la pantalla y la extensión lee el texto y lo copia. Lee español e inglés.
+Todo pasa dentro de tu compu: no manda imágenes ni texto a internet. Solo se activa cuando
+tocás su ícono o presionás Alt+Shift+T; no lee las páginas por su cuenta.
+
+INSTALAR (una sola vez)
+1. Descomprimí el .zip en una carpeta que no vayas a borrar (por ejemplo Documentos\Copiar texto de pantalla).
+2. En Chrome abrí chrome://extensions
+3. Encendé "Modo de desarrollador" (arriba a la derecha).
+4. Tocá "Cargar descomprimida" y elegí la carpeta (la que tiene el archivo manifest.json).
+5. Fijala en la barra: tocá el ícono de rompecabezas y el pin de "Copiar texto de pantalla".
+
+USAR
+1. Tocá el ícono o presioná Alt+Shift+T.
+2. Arrastrá un rectángulo sobre el texto (Esc cancela).
+3. El texto queda copiado: pegalo con Ctrl+V. Si algo salió mal leído, corregilo en la tarjeta y tocá Copiar.
+
+NOTAS
+- La primera lectura tarda unos segundos mientras carga el lector; las siguientes son más rápidas.
+- Chrome no deja que ninguna extensión lea sus páginas internas (chrome://...) ni la tienda de extensiones.
+- Igual que cualquier lector de texto, puede confundir letras parecidas (5 y S, 0 y O). Revisá códigos y números.
+- Si Chrome muestra un aviso sobre extensiones en modo de desarrollador, es normal: es porque la instalaste vos.
