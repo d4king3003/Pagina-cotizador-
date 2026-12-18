@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Historial de textos</title><link rel="icon" href="icons/32.png"><link rel="stylesheet" href="history.css"></head>
+<body>
+<main>
+  <header>
+    <div><h1>Historial de textos</h1><p class="sub">Los últimos 100 textos que copiaste. Se guardan solo en este Chrome.</p></div>
+    <button type="button" id="clear" class="btn btn-danger">Borrar todo</button>
+  </header>
+  <input type="search" id="q" placeholder="Buscar en el historial…" aria-label="Buscar en el historial">
+  <ul id="list"></ul>
+  <p id="empty" class="empty" hidden></p>
+</main>
+<div id="toast" class="toast" hidden></div>
+<script src="history.js"></script>
+</body></html>

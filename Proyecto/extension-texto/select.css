@@ -15,3 +15,5 @@
 .ctp-bar{height:4px!important;border-radius:4px!important;background:#eef1f6!important;overflow:hidden!important}
 .ctp-bar span{display:block!important;width:35%!important;height:100%!important;background:#f26b21!important;animation:ctp-slide 1.1s ease-in-out infinite!important}
 @keyframes ctp-slide{from{transform:translateX(-100%)}to{transform:translateX(290%)}}
+.ctp-link{all:unset!important;cursor:pointer!important;display:block!important;margin-top:10px!important;font:600 12px/1.4 system-ui,sans-serif!important;color:#185cc4!important}
+.ctp-link:hover{text-decoration:underline!important}

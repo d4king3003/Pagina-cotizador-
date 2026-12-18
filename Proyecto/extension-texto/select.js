@@ -43,14 +43,16 @@
     if (msg.type !== 'result') return;
     if (msg.error) { showCard(head('No se pudo leer') + `<p class="ctp-note"></p>`).querySelector('.ctp-note').textContent = msg.error; return; }
     if (!msg.text) { showCard(head('No encontré texto') + '<p class="ctp-note">Probá marcando un área más grande o con letras más claras.</p>'); return; }
-    const c = showCard(head(msg.copied ? 'Texto copiado' : 'Texto leído') + '<textarea spellcheck="false"></textarea><div class="ctp-actions"><span class="ctp-note"></span><button type="button" data-copy>Copiar</button><button type="button" data-again>Marcar otra</button></div>');
+    const c = showCard(head(msg.copied ? 'Texto copiado' : 'Texto leído') + '<textarea spellcheck="false"></textarea><div class="ctp-actions"><span class="ctp-note"></span><button type="button" data-copy>Copiar</button><button type="button" data-again>Marcar otra</button></div><button type="button" class="ctp-link" data-history>Ver historial</button>');
     const ta = c.querySelector('textarea'); ta.value = msg.text;
     c.querySelector('.ctp-note').textContent = msg.copied ? 'Pegalo con Ctrl+V. Podés corregirlo aquí.' : 'Revisalo y tocá Copiar.';
     c.querySelector('[data-copy]').addEventListener('click', async () => {
       try { await navigator.clipboard.writeText(ta.value); } catch { ta.select(); document.execCommand('copy'); }
+      if (msg.id) chrome.runtime.sendMessage({ type: 'history-update', id: msg.id, text: ta.value });
       c.querySelector('.ctp-note').textContent = 'Copiado.';
     });
     c.querySelector('[data-again]').addEventListener('click', start);
+    c.querySelector('[data-history]').addEventListener('click', () => chrome.runtime.sendMessage({ type: 'open-history' }));
   });
 
   window.__copiarTexto = { start };

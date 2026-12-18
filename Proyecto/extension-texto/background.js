@@ -37,6 +37,8 @@ async function crop(dataUrl, rect, viewW) {
 }
 
 chrome.runtime.onMessage.addListener((msg, sender) => {
+  if (msg.type === 'open-history') { openHistory(); return; }
+  if (msg.type === 'history-update') { updateHistory(msg.id, msg.text); return; }
   if (msg.type !== 'region' || !sender.tab) return;
   const tabId = sender.tab.id;
   (async () => {
@@ -46,9 +48,31 @@ chrome.runtime.onMessage.addListener((msg, sender) => {
       const image = await crop(shot, msg.rect, msg.viewW);
       await ensureOffscreen();
       const res = await chrome.runtime.sendMessage({ target: 'offscreen', type: 'ocr', image });
-      chrome.tabs.sendMessage(tabId, { type: 'result', text: res?.text || '', copied: !!res?.copied, error: res?.error || '' });
+      const text = res?.text || '', id = text ? await addHistory(text, sender.tab.url) : '';
+      chrome.tabs.sendMessage(tabId, { type: 'result', text, id, copied: !!res?.copied, error: res?.error || '' });
     } catch (err) {
       chrome.tabs.sendMessage(tabId, { type: 'result', text: '', copied: false, error: String(err?.message || err) });
     }
   })();
 });
+
+// ---------- Historial: solo en este Chrome (chrome.storage.local), últimos 100 textos ----------
+const HISTORY_MAX = 100;
+async function addHistory(text, url) {
+  let host = ''; try { host = new URL(url).hostname; } catch {}
+  const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  const { history = [] } = await chrome.storage.local.get('history');
+  history.unshift({ id, text, at: new Date().toISOString(), host });
+  await chrome.storage.local.set({ history: history.slice(0, HISTORY_MAX) });
+  return id;
+}
+async function updateHistory(id, text) {
+  const { history = [] } = await chrome.storage.local.get('history');
+  const item = history.find(h => h.id === id);
+  if (item && text.trim() && item.text !== text) { item.text = text; await chrome.storage.local.set({ history }); }
+}
+function openHistory() { chrome.tabs.create({ url: chrome.runtime.getURL('history.html') }); }
+chrome.runtime.onInstalled.addListener(() => {
+  chrome.contextMenus.create({ id: 'history', title: 'Ver historial de textos', contexts: ['action'] });
+});
+chrome.contextMenus.onClicked.addListener(info => { if (info.menuItemId === 'history') openHistory(); });

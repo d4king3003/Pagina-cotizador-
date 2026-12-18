@@ -16,6 +16,15 @@ USAR
 2. Arrastrá un rectángulo sobre el texto (Esc cancela).
 3. El texto queda copiado: pegalo con Ctrl+V. Si algo salió mal leído, corregilo en la tarjeta y tocá Copiar.
 
+HISTORIAL
+- Cada texto leído queda guardado (los últimos 100). Si lo corregís en la tarjeta y tocás Copiar, se guarda la versión corregida.
+- Para verlo: "Ver historial" en la tarjeta, o clic derecho en el ícono de la extensión > "Ver historial de textos".
+- Ahí podés buscar, volver a copiar o borrar cada texto, o "Borrar todo".
+- Se guarda solo en este Chrome; no se manda a ningún lado. Si copiaste datos de clientes, borralos cuando ya no los necesités.
+
+ACTUALIZAR A UNA VERSIÓN NUEVA
+Reemplazá los archivos de la carpeta por los del zip nuevo y en chrome://extensions tocá el botón de recargar (flecha circular) de la extensión.
+
 NOTAS
 - La primera lectura tarda unos segundos mientras carga el lector; las siguientes son más rápidas.
 - Chrome no deja que ninguna extensión lea sus páginas internas (chrome://...) ni la tienda de extensiones.
