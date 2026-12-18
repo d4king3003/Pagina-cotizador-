@@ -29,6 +29,14 @@ MODO NÚMEROS Y CÓDIGOS
   en las piezas que son casi todo números. Sirve para marcar solo el DUI, el motor o el chasis.
 - En la tarjeta, "Releer como…" vuelve a leer la misma área en el otro modo.
 
+TEXTO DE LADO O DE CABEZA
+- Si la foto viene girada (por ejemplo un DUI fotografiado de lado por WhatsApp), la extensión prueba girándola
+  y se queda con la lectura que sale mejor. Tarda unos segundos más que con texto derecho.
+- En fotos borrosas marcá la tarjeta entera, no solo el número: el lector se ubica mejor con más texto alrededor.
+- Si un DUI no cuadra con su dígito verificador y cambiando un solo número que el lector suele confundir
+  (1 y 0, 5 y 6, 8 y 3…) queda una única opción que empiece con 0, la ofrece como "DUI · posible".
+  Comparala siempre con el original antes de usarla.
+
 LETRA A MANO
 - El lector está hecho para letra impresa o de pantalla (SAP, páginas, fotos de documentos). Con letra a mano falla mucho;
   para eso es más rápido escribirlo.

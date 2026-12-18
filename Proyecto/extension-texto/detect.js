@@ -8,6 +8,17 @@
     let sum = 0; for (let i = 0; i < 8; i++) sum += +d[i] * (9 - i);
     return (10 - (sum % 10)) % 10 === +d[8];
   }
+  // Números que el lector suele confundir. Si cambiando uno solo el DUI cuadra, y hay una sola forma, se ofrece.
+  const LOOKALIKE = { 0: '869', 1: '704', 2: '7', 3: '85', 4: '1', 5: '638', 6: '580', 7: '12', 8: '0369', 9: '80' };
+  function duiRepair(d) {
+    const found = new Set();
+    for (let i = 0; i < 9; i++) for (const alt of LOOKALIKE[d[i]] || '') {
+      const t = d.slice(0, i) + alt + d.slice(i + 1); if (duiOk(t)) found.add(t);
+    }
+    // Los DUI empiezan con 0: entre las opciones, solo esas
+    const zero = [...found].filter(t => t[0] === '0');
+    return zero.length === 1 ? zero[0] : '';
+  }
   function detect(text) {
     const out = [], seen = new Set();
     const add = (kind, value, note = '') => {
@@ -20,6 +31,7 @@
     for (const m of text.matchAll(/(?<![\w-])([0-9OoQDIl|SB]{8})\s?[-–]\s?([0-9OoQDIl|SB])(?![\w-])/g)) {
       const raw = m[1] + m[2]; if (realDigits(raw) < 7) continue;
       const d = fixDigits(raw); add('DUI', d.slice(0, 8) + '-' + d[8], duiOk(d) ? '' : 'revisar');
+      if (!duiOk(d)) { const fix = duiRepair(d); if (fix) add('DUI', fix.slice(0, 8) + '-' + fix[8], 'posible'); }
     }
     for (const m of text.matchAll(/(?<![\d-])(\d{9})(?![\d-])/g)) if (duiOk(m[1])) add('DUI', m[1].slice(0, 8) + '-' + m[1][8]);
 

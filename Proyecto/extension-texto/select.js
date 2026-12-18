@@ -69,7 +69,8 @@
     for (const f of found) {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'ctp-chip' + (f.note ? ' is-warn' : '');
       b.innerHTML = '<small></small><span></span>'; b.querySelector('small').textContent = f.kind + (f.note ? ' · ' + f.note : ''); b.querySelector('span').textContent = f.value;
-      if (f.note) b.title = 'El dígito verificador no cuadra: puede haber un número mal leído.';
+      if (f.note === 'posible') b.title = 'Corrección sugerida: cambia un número que el lector suele confundir para que el DUI cuadre. Comparalo con el original.';
+      else if (f.note) b.title = 'El dígito verificador no cuadra: puede haber un número mal leído.';
       b.addEventListener('click', async () => { note.textContent = (await copyText(f.value, ta)) ? `${f.kind} copiado: ${f.value}` : 'No se pudo copiar.'; });
       chips.append(b);
     }

@@ -22,6 +22,37 @@ function tidyCodes(text) {
     return digits >= 4 && letters <= Math.max(1, Math.floor(digits / 4)) ? tok.replace(/[OQDILZSBG]/g, c => fix[c]) : tok;
   })).join('\n');
 }
+// Qué tan bien se leyó: letras y números de las palabras que el lector da por seguras
+function quality(data) {
+  return (data.words || []).filter(w => w.confidence >= 60 && /[A-Za-z0-9ÁÉÍÓÚÑáéíóúñ]{2,}/.test(w.text))
+    .reduce((n, w) => n + w.text.replace(/[^A-Za-z0-9ÁÉÍÓÚÑáéíóúñ]/g, '').length, 0);
+}
+// En la página oculta de la extensión una <img> no termina de cargar: se abre como bitmap
+async function loadBitmap(dataUrl) { return createImageBitmap(await (await fetch(dataUrl)).blob()); }
+async function rotate(dataUrl, deg) {
+  const img = await loadBitmap(dataUrl);
+  const c = document.createElement('canvas'), turn = deg % 180 !== 0;
+  c.width = turn ? img.height : img.width; c.height = turn ? img.width : img.height;
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+  g.translate(c.width / 2, c.height / 2); g.rotate(deg * Math.PI / 180); g.drawImage(img, -img.width / 2, -img.height / 2);
+  return { url: c.toDataURL('image/png'), tall: c.height > c.width };
+}
+// Si el texto viene de lado o de cabeza (fotos de DUI por WhatsApp), se prueba girando y se queda la mejor lectura.
+// Devuelve la lectura y la imagen ya derecha.
+async function readBestSide(w, image) {
+  let best = { data: (await w.recognize(image)).data, url: image }, bestScore = quality(best.data);
+  const total = (best.data.text || '').replace(/[^A-Za-z0-9]/g, '').length;
+  if (best.data.confidence >= 75 && bestScore >= Math.max(4, total * 0.6)) return best;
+  const img = await loadBitmap(image);
+  const order = img.height > img.width * 1.15 ? [90, 270, 180] : [180, 90, 270];
+  for (const deg of order) {
+    const url = (await rotate(image, deg)).url, { data } = await w.recognize(url);
+    const score = quality(data);
+    if (score > bestScore) { best = { data, url }; bestScore = score; }
+    if (data.confidence >= 80 && score >= 8) break;
+  }
+  return best;
+}
 function copy(text) {
   const t = document.getElementById('clip');
   t.value = text; t.select();
@@ -32,8 +63,10 @@ chrome.runtime.onMessage.addListener((msg, _sender, reply) => {
   (async () => {
     try {
       const w = await getWorker(), codes = msg.mode === 'numbers';
-      await w.setParameters({ tessedit_char_whitelist: codes ? CODE_CHARS : '', preserve_interword_spaces: '1' });
-      const { data } = await w.recognize(msg.image);
+      // El giro se elige con lectura normal; el modo números se aplica después, sobre la imagen ya derecha
+      await w.setParameters({ tessedit_char_whitelist: '', preserve_interword_spaces: '1' });
+      let { data, url } = await readBestSide(w, msg.image);
+      if (codes) { await w.setParameters({ tessedit_char_whitelist: CODE_CHARS }); data = (await w.recognize(url)).data; }
       const text = codes ? tidyCodes(data.text || '') : tidy(data.text || '');
       reply({ text, copied: text ? copy(text) : false });
     } catch (err) {
