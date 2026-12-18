@@ -86011,6 +86011,26 @@ document.addEventListener('click',e=>{
  else if(action==='credit-delete-confirm'){const next=clone(db);next.creditForms=(next.creditForms||[]).filter(f=>f.id!==id);if(commit(next,'Crédito borrado.'))$('modal').close();}
 });
 
+/* ---------- DUI en la ficha del cliente ----------
+   Los clientes de antes no tenían DUI en su ficha: se toma del crédito (Crediopciones, Flexi o entrega) que tiene vinculado.
+   Así el recuadro del DUI en Clientes muestra las mismas fotos guardadas. */
+function clientDuiBackfill(v){
+ if(!v?.clients?.length)return v;
+ const ok=d=>/^\d{8}-\d$/.test(String(d||''));
+ const byName=new Map(v.clients.filter(c=>!c.namePending).map(c=>[String(c.name||'').trim().toLocaleLowerCase(),c]));
+ const credits=v.creditForms||[],owner=f=>{
+  let c=f.clientId&&v.clients.find(x=>x.id===f.clientId);
+  if(!c&&f.creditId){const cr=credits.find(x=>x.id===f.creditId);c=cr?.clientId&&v.clients.find(x=>x.id===cr.clientId);}
+  return c||byName.get(String(f.name||'').trim().toLocaleLowerCase())||null;
+ };
+ // Del más nuevo al más viejo: el último crédito manda
+ const forms=[...credits,...(v.flexiForms||[]),...(v.deliveryForms||[])].filter(f=>ok(f.dui)).sort((a,b)=>String(b.updatedAt||b.createdAt||'').localeCompare(String(a.updatedAt||a.createdAt||'')));
+ for(const f of forms){const c=owner(f);if(c&&!ok(c.dui))c.dui=f.dui;}
+ return v;
+}
+const migrateWithoutDui=migrateDB;
+migrateDB=function(value){return clientDuiBackfill(migrateWithoutDui(value));};
+
 // Documentos originales de Crediopciones.
 // 1) PDF directo: la hoja original (imagen exacta) de fondo y los datos del cliente escritos encima.
 // 2) Para editar: el mismo Excel o Word original con los datos ya escritos en sus celdas.
