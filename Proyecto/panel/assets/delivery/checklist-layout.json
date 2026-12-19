@@ -1,0 +1,8 @@
+{"pages": 1, "size": [612, 792], "images": ["checklist-fondo-1.jpg"], "items": [{"page": 0, "top": 79.3, "size": 13.5, "font": "helvetica", "runs": [{"t": "{{dateLong}}"}], "align": "left", "left": 116, "right": 540},
+{"page": 0, "top": 133.2, "size": 13.5, "font": "helvetica", "runs": [{"t": "{{name}}"}], "align": "left", "left": 186.2, "right": 545},
+{"page": 0, "top": 163.8, "size": 13.5, "font": "helvetica", "runs": [{"t": "{{phone}}"}], "align": "left", "left": 415, "right": 545},
+{"page": 0, "middle": 234.4, "size": 11.25, "font": "helvetica", "runs": [{"t": "{{model}}"}], "align": "wrap", "left": 166, "right": 264, "lineGap": 13},
+{"page": 0, "middle": 234.4, "size": 11.25, "font": "helvetica", "runs": [{"t": "{{color}}"}], "align": "wrap", "left": 268.2, "right": 366, "lineGap": 13},
+{"page": 0, "middle": 234.4, "size": 11.25, "font": "helvetica", "runs": [{"t": "{{chasis}}"}], "align": "wrap", "left": 370.4, "right": 545, "lineGap": 13},
+{"page": 0, "top": 686.3, "size": 10.5, "font": "helvetica", "runs": [{"t": "{{name}}"}], "align": "left", "left": 331.1, "right": 560},
+{"page": 0, "top": 699.9, "size": 10.5, "font": "helvetica", "runs": [{"t": "{{dui}}"}], "align": "left", "left": 355.1, "right": 560}]}

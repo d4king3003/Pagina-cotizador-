@@ -145,7 +145,8 @@ delivery_docs={'templates':{k:json.loads((DLV/f'{k}.json').read_text()) for k in
  'layouts':{k:json.loads((DLV/f'{k}-layout.json').read_text()) for k in ('carta','matricula','exoneracion','compraventa')},
  'fonts':json.loads((DLV/'gothic.json').read_text())}
 delivery_docs['layouts']['placa']=json.loads((DLV/'placa-layout.json').read_text())
-delivery_docs['images']={k:['data:image/jpeg;base64,'+base64.b64encode((DLV/n).read_bytes()).decode() for n in delivery_docs['layouts'][k]['images']] for k in ('carta','matricula','exoneracion','placa')}
+delivery_docs['layouts']['checklist']=json.loads((DLV/'checklist-layout.json').read_text())
+delivery_docs['images']={k:['data:image/jpeg;base64,'+base64.b64encode((DLV/n).read_bytes()).decode() for n in delivery_docs['layouts'][k]['images']] for k in ('carta','matricula','exoneracion','placa','checklist')}
 credit_docs+='\n'+(ROOT/'src/dui-docs.js').read_text()
 credit_docs+='\n'+(ROOT/'src/delivery-docs.js').read_text().replace('/*DELIVERY_DOCS*/null',json.dumps(delivery_docs,separators=(',',':'),ensure_ascii=False)).replace('/*SV_MUNICIPIOS*/null',(ROOT/'data/sv-municipios.json').read_text().strip())
 # Crédito Flexi Cuotas: fondo de la Adenda y logo del precalificador
