@@ -9,7 +9,7 @@ const FLEXI_TEXT=['creditId','name','dui','authorize','adendaDate','distribuidor
  'phone','phoneHome','phoneWork','email','departamento','municipio','colonia','address','cargo','company','sucursal','vendorDui'];
 const FLEXI_REF_COUNT=4;
 const FLEXI_DEFAULTS={distribuidor:'TVS SAN MIGUEL',correo:'oscar.campos@tvs.com.sv',notes:'PRECALIFICACION',sucursal:'TVS SAN MIGUEL'};
-let flexiDraft=null;
+let flexiDraft=null,flexiDupChoice='',flexiTrigger=null;
 
 function flexiBlankRefs(){return Array.from({length:FLEXI_REF_COUNT},()=>({name:'',rel:'',phone:''}));}
 function emptyFlexi(){
@@ -29,7 +29,7 @@ function validateFlexiForms(v){
  const ids=new Set(),str=(s,max)=>typeof s==='string'&&s.length<=max,num=n=>n===null||(typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=1e10);
  for(const f of v.flexiForms){
   if(!f||typeof f.id!=='string'||!/^[\w-]{1,100}$/.test(f.id)||ids.has(f.id))throw new Error('Hay un crédito Flexi Cuotas sin identificador válido o repetido.');ids.add(f.id);
-  if(FLEXI_TEXT.some(k=>f[k]!==undefined&&!str(f[k],300))||!num(f.price)||!num(f.down))throw new Error('Hay un crédito Flexi Cuotas con datos inválidos.');
+  if(FLEXI_TEXT.some(k=>f[k]!==undefined&&!str(f[k],300))||(f.clientId!==undefined&&!str(f.clientId,100))||!num(f.price)||!num(f.down))throw new Error('Hay un crédito Flexi Cuotas con datos inválidos.');
   if(f.refs!==undefined&&(!Array.isArray(f.refs)||f.refs.length>FLEXI_REF_COUNT||f.refs.some(r=>!r||!str(r.name,150)||!str(r.rel,60)||!str(r.phone,50))))throw new Error('Hay un crédito Flexi Cuotas con referencias inválidas.');
  }
 }
@@ -38,7 +38,7 @@ validateCreditForms=(base=>v=>{base(v);validateFlexiForms(v);})(validateCreditFo
 /* ---------- Panel ---------- */
 function flexiPanel(){
  const list=[...(db.flexiForms||[])].filter(creditInMonth).sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)));
- const rows=list.map(f=>{const c=flexiCalc(f);return `<tr><td><strong>${esc(f.name||'Sin nombre')}</strong><small>DUI ${esc(f.dui||'—')} · ${esc(fmtDate(String(f.updatedAt).slice(0,10)))}</small></td><td>${f.model?esc(f.model):'<span class="subtext">Sin moto</span>'}<small>${c.price?'$'+creditMoney(c.price)+' · prima $'+creditMoney(c.down||0):'Sin precio'}</small></td><td>${c.finance!==null?'$'+creditMoney(c.finance)+'<small>'+esc(f.months||'—')+' meses</small>':'—'}</td>${creditStatusCell(f)}<td><div class="table-actions credit-pdf-actions"><button class="btn" data-action="flexi-edit" data-id="${esc(f.id)}">Editar</button>${rowMenu(`<button class="btn" data-action="client-messages" data-kind="flexi" data-id="${esc(f.id)}">Mensajes al cliente</button><button class="btn" data-action="doc-checks" data-kind="flexi" data-id="${esc(f.id)}">Consultar DUI y esquelas</button><button class="btn" data-action="flexi-adenda" data-id="${esc(f.id)}">Adenda (PDF)</button><button class="btn" data-action="flexi-copy" data-id="${esc(f.id)}">Copiar imagen del precalificador</button><button class="btn" data-action="flexi-png" data-id="${esc(f.id)}">Descargar imagen del precalificador</button><button class="btn" data-action="flexi-monge" data-id="${esc(f.id)}">Formulario de Monge</button>`)}</div></td></tr>`;}).join('');
+ const rows=list.map(f=>{const c=flexiCalc(f);return `<tr><td><strong>${esc(f.name||'Sin nombre')}</strong><small>DUI ${esc(f.dui||'—')} · ${esc(fmtDate(String(f.updatedAt).slice(0,10)))}</small></td><td>${f.model?esc(f.model):'<span class="subtext">Sin moto</span>'}<small>${c.price?'$'+creditMoney(c.price)+' · prima $'+creditMoney(c.down||0):'Sin precio'}</small></td><td>${c.finance!==null?'$'+creditMoney(c.finance)+'<small>'+esc(f.months||'—')+' meses</small>':'—'}</td>${creditStatusCell(f,'flexi')}<td><div class="table-actions credit-pdf-actions"><button class="btn" data-action="flexi-edit" data-id="${esc(f.id)}">Editar</button>${rowMenu(`<button class="btn" data-action="client-messages" data-kind="flexi" data-id="${esc(f.id)}">Mensajes al cliente</button><button class="btn" data-action="doc-checks" data-kind="flexi" data-id="${esc(f.id)}">Consultar DUI y esquelas</button><button class="btn" data-action="flexi-adenda" data-id="${esc(f.id)}">Adenda (PDF)</button><button class="btn" data-action="flexi-copy" data-id="${esc(f.id)}">Copiar imagen del precalificador</button><button class="btn" data-action="flexi-png" data-id="${esc(f.id)}">Descargar imagen del precalificador</button><button class="btn" data-action="flexi-monge" data-id="${esc(f.id)}">Formulario de Monge</button>`)}</div></td></tr>`;}).join('');
  return `<section class="card credit-panel flexi-panel" aria-labelledby="flexi-panel-title"><div class="card-head"><div><h2 id="flexi-panel-title">Ingresar crédito · Flexi Cuotas</h2><p class="subtext">Monge · Adenda, precalificador y formulario de Monge.</p></div><button class="btn btn-primary" data-action="flexi-new">+ Crédito Flexi Cuotas</button></div>${list.length?`<div class="table-wrap"><table><thead><tr><th>Cliente</th><th>Moto</th><th>A financiar</th><th>Estado</th><th><span class="sr-only">Documentos y acciones</span></th></tr></thead><tbody>${rows}</tbody></table></div>`:`${creditMonth&&(db.flexiForms||[]).length?`<div class="empty compact">${icon('document')}<h3>No hay créditos Flexi Cuotas en ${esc(monthLabel(creditMonth))}</h3><p>Cambiá el mes arriba o tocá «Todos los meses».</p></div>`:`<div class="empty compact">${icon('document')}<h3>Todavía no hay créditos Flexi Cuotas</h3><p>Pegá el DUI del cliente, poné la moto, el precio y la prima, y listo.</p></div>`}`}</section>`;
 }
 renderRequests=(base=>function(){base();const view=$('view-financieras'),credit=view.querySelector('.credit-panel:not(.delivery-panel)');if(credit)credit.insertAdjacentHTML('afterend',flexiPanel());else view.insertAdjacentHTML('beforeend',flexiPanel());})(renderRequests);
@@ -105,6 +105,15 @@ function readFlexiForm(form){
  if(r.dui)r.dui=normalizeDUI(r.dui);
  return r;
 }
+// Igual que en Crediopciones: el crédito crea o actualiza la ficha en Clientes (busca por ficha unida, teléfono o nombre).
+function flexiSyncClient(next,rec,isNew,choice=''){
+ if(!String(rec.name||'').trim())return null;
+ // choice 'link': la ficha que coincide; 'new': otra ficha aunque se repita el nombre o el número
+ if(choice==='link'){const m=clientDupMatch(rec,next);if(m)rec.clientId=m.client.id;}
+ const r=creditSyncClient(next,rec,isNew,choice==='new'?'new':'','Credito ingresado');
+ if(typeof eventFor==='function')eventFor(r.client,isNew?'Crédito Flexi Cuotas ingresado.':'Datos de crédito Flexi Cuotas actualizados.');
+ return r;
+}
 function flexiError(msg){const el=$('flexi-error');if(el){el.textContent=msg;el.hidden=!msg;if(msg)el.scrollIntoView({block:'nearest'});}else if(msg)toast(msg,true);}
 function saveFlexiForm(){
  const form=$('flexi-form');if(!form)return null;
@@ -113,6 +122,9 @@ function saveFlexiForm(){
  const old=next.flexiForms.find(f=>f.id===flexiDraft?.id);
  if(old){Object.assign(old,rec,{updatedAt:now});rec=old;}
  else{rec=Object.assign({id:uid(),createdAt:now,updatedAt:now},rec);next.flexiForms.push(rec);flexiDraft={id:rec.id};}
+ const linked=rec.clientId&&next.clients.some(c=>c.id===rec.clientId);
+ if(!linked&&rec.name){const m=flexiDupChoice?null:clientDupMatch(rec,next);if(m){flexiError('');clientDupConfirm(m,'flexi');return null;}}
+ flexiSyncClient(next,rec,!old,linked?'':flexiDupChoice);flexiDupChoice='';
  if(!commit(next,old?'Crédito Flexi Cuotas actualizado.':'Crédito Flexi Cuotas guardado.'))return null;
  flexiError('');
  return (db.flexiForms||[]).find(f=>f.id===rec.id)||rec;
@@ -276,6 +288,8 @@ document.addEventListener('change',e=>{
  if(e.target.name==='model'){const s=db.stock.find(s=>s.label.toUpperCase()===e.target.value.trim().toUpperCase());if(s){if(s.price&&!form.price.value)form.price.value=s.price;if(s.year&&!form.year.value)form.year.value=s.year;}}
  flexiRefresh();
 });
+// Se recuerda qué botón guardó, para seguir con lo mismo después del aviso de cliente repetido
+document.addEventListener('click',e=>{const b=e.target.closest?.('#modal [data-action^="flexi-save"],#modal button[form="flexi-form"]');if(b)flexiTrigger=b;},true);
 document.addEventListener('submit',e=>{if(e.target.id!=='flexi-form')return;e.preventDefault();if(saveFlexiForm())$('modal').close();});
 document.addEventListener('click',e=>{
  const b=e.target.closest?.('[data-action^="flexi-"]');if(!b)return;
@@ -289,6 +303,11 @@ document.addEventListener('click',e=>{
  else if(action==='flexi-monge'){const f=rec();if(f)flexiOpenMonge(f);}
  else if(action==='flexi-save-monge'){const f=saveFlexiForm();if(f)flexiOpenMonge(f);}
  else if(action==='flexi-delete'){const f=rec();if(f)openModal('Borrar crédito Flexi Cuotas',`<p>¿Borrar el crédito Flexi Cuotas de <strong>${esc(f.name||f.dui)}</strong>? No se puede deshacer.</p>`,`<button class="btn" data-close>Cancelar</button><button class="btn btn-danger" data-action="flexi-delete-confirm" data-id="${esc(f.id)}">Borrar</button>`,460);}
+ else if(action==='flexi-make-client'){
+  const next=clone(db),f=(next.flexiForms||[]).find(x=>x.id===id);if(!f)return;flexiTrigger=b;
+  if(!flexiDupChoice){const m=clientDupMatch(f,next);if(m){clientDupConfirm(m,'flexi');return;}}
+  const r=flexiSyncClient(next,f,true,flexiDupChoice);flexiDupChoice='';if(r)commit(next,`Ficha de ${f.name} lista en Clientes.`);}
+ else if(action==='flexi-dup-link'||action==='flexi-dup-new'){flexiDupChoice=action==='flexi-dup-link'?'link':'new';const t=flexiTrigger;flexiTrigger=null;if(t?.isConnected)t.click();else flexiDupChoice='';}
  else if(action==='flexi-delete-confirm'){const next=clone(db);next.flexiForms=(next.flexiForms||[]).filter(f=>f.id!==id);if(commit(next,'Crédito Flexi Cuotas borrado.'))$('modal').close();}
 });
 document.addEventListener('click',e=>{

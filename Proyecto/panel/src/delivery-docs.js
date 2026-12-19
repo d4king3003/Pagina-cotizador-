@@ -13,7 +13,7 @@ const DELIVERY_REQUIRED={
  compraventa:['name','dui','age','occupation','municipio','departamento','poliza','year','model','motor','chasis','color','price','matriculaDate'],
  exoneracion:['name','dui','occupation','municipio','departamento','model','color','motor','chasis','poliza','age','purchaseDate','deliveryDate']};
 const DELIVERY_LABELS={name:'nombre',dui:'DUI',occupation:'ocupación',municipio:'municipio',departamento:'departamento',model:'modelo',color:'color',year:'año',motor:'número de motor',chasis:'número de chasis',poliza:'número de póliza',price:'valor de venta',deliveryDate:'fecha de entrega',matriculaDate:'fecha del IPM',purchaseDate:'fecha de compra',age:'edad'};
-let deliveryDraft=null;
+let deliveryDraft=null,deliveryDupChoice='',deliveryTrigger=null;
 const svKey=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
 // Opciones del municipio según el departamento elegido: los nombres de siempre (distritos) y los 44 municipios nuevos.
 function svMunicipioOptions(dep){
@@ -228,10 +228,35 @@ function saveDeliveryForm(){
  let rec;try{rec=readDeliveryForm(form);if(!rec.name)throw Error('Escribí el nombre del cliente.');}catch(err){deliveryError(err.message);return null;}
  const next=clone(db);next.deliveryForms??=[];const now=new Date().toISOString();
  const old=next.deliveryForms.find(f=>f.id===deliveryDraft?.id);
+ // La ficha que ya se le unió antes no se pierde al editar
+ if(old&&!rec.clientId&&old.clientId)rec.clientId=old.clientId;
  if(old){Object.assign(old,rec,{updatedAt:now});rec=old;}
  else{rec=Object.assign({id:uid(),createdAt:now,updatedAt:now},rec);next.deliveryForms.push(rec);deliveryDraft={id:rec.id};}
+ if(!deliverySyncClient(next,rec,old))return null;
  if(!commit(next,old?'Entrega actualizada.':'Entrega guardada.'))return null;
  return (db.deliveryForms||[]).find(f=>f.id===rec.id)||rec;
+}
+// La entrega queda unida a una ficha de Clientes: la del crédito o la de contado elegida; si no, la crea
+// (o avisa si ya hay alguien con ese DUI o nombre). Devuelve false si hay que esperar la respuesta del aviso.
+function deliverySyncClient(next,rec,old){
+ let c=rec.clientId?next.clients.find(x=>x.id===rec.clientId):null;
+ const choice=deliveryDupChoice;
+ if(!c){
+  const m=clientDupMatch(rec,next);
+  if(m&&!choice){deliveryError('');clientDupConfirm(m,'delivery');return false;}
+  deliveryDupChoice='';
+  if(m&&choice==='link')c=m.client;
+  else{
+   const key=norm(rec.model||'').replace(/^TVS/,''),st=key?next.stock.find(s=>norm(s.label).replace(/^TVS/,'')===key):null;
+   c={id:uid(),name:rec.name,dui:rec.dui||'',phone:'',stockId:st?.id||'',stage:'Aprobado',source:'Otro',paymentMode:rec.saleType==='contado'?'Contado':'Crédito',nextFollow:'',notes:'',recordDate:today(),price:rec.price??null,documentation:'',plates:'',saleId:'',archived:false,createdAt:new Date().toISOString(),history:[]};
+   next.clients.push(c);
+   if(typeof eventFor==='function')eventFor(c,'Cliente agregado desde Entrega de la moto. Cuando registres la venta, marcalo Vendido.');
+  }
+ }
+ if(!c.dui&&rec.dui)c.dui=rec.dui;
+ if(!old?.clientId&&typeof eventFor==='function')eventFor(c,'Entrega de la moto preparada'+(rec.model?' · '+rec.model:'')+'.');
+ rec.clientId=c.id;
+ return true;
 }
 function deliveryError(msg){const el=$('delivery-error');if(el){el.textContent=msg;el.hidden=!msg;if(msg)el.scrollIntoView({block:'nearest'});}else if(msg)toast(msg,true);}
 function deliveryMissing(kind,f){return DELIVERY_REQUIRED[kind].filter(k=>f[k]===null||f[k]===undefined||String(f[k]).trim()==='');}
@@ -467,9 +492,11 @@ document.addEventListener('input',e=>{if(e.target.name==='departamento'&&e.targe
 document.addEventListener('change',e=>{if(e.target.name==='departamento'&&e.target.closest?.('#delivery-form'))svRefreshMunicipios();});
 document.addEventListener('input',e=>{if(e.target.closest?.('#delivery-form')&&e.target.classList.contains('credit-missing')&&String(e.target.value).trim())e.target.classList.remove('credit-missing');});
 document.addEventListener('keydown',e=>{if(e.target.id==='delivery-sap'&&(e.key==='Enter'||e.key===' ')){e.preventDefault();$('delivery-sap-file')?.click();}});
+document.addEventListener('click',e=>{const b=e.target.closest?.('#modal [data-action^="delivery-save"],#modal button[form="delivery-form"]');if(b)deliveryTrigger=b;},true);
 document.addEventListener('submit',e=>{if(e.target.id!=='delivery-form')return;e.preventDefault();if(saveDeliveryForm())$('modal').close();});
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-action^="delivery-"]');if(!b)return;const action=b.dataset.action,id=b.dataset.id||'';
+ if(action==='delivery-dup-link'||action==='delivery-dup-new'){deliveryDupChoice=action==='delivery-dup-link'?'link':'new';const t=deliveryTrigger;deliveryTrigger=null;if(t?.isConnected)t.click();else deliveryDupChoice='';return;}
  const rec=()=>(db.deliveryForms||[]).find(f=>f.id===id);
  if(action==='delivery-new')openDeliveryForm('',b.dataset.credit||'');
  else if(action==='delivery-edit')openDeliveryForm(id);

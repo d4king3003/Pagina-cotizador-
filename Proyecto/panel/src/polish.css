@@ -201,3 +201,4 @@ html[data-theme="dark"] .credit-idle.is-green{color:#9FDCAE}
 .chk-drop img{max-width:100%;max-height:260px;border-radius:6px;border:1px solid var(--line)}
 .chk-drop.has-image p{display:none}
 @media(max-width:650px){.chk-grid{grid-template-columns:1fr}}
+.credit-make-client{display:block;margin-top:6px}

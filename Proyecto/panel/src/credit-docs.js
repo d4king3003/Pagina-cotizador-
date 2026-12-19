@@ -96,9 +96,9 @@ function creditIdleDays(f,c){
  const last=new Intl.DateTimeFormat('en-CA',{timeZone:'America/El_Salvador'}).format(new Date(Math.max(...times)));
  return Math.max(0,Math.round((Date.parse(today()+'T12:00:00Z')-Date.parse(last+'T12:00:00Z'))/864e5));
 }
-function creditStatusCell(f){
+function creditStatusCell(f,kind){
  const c=creditClientOf(f);
- if(!c)return `<td><span class="subtext">Sin ficha en Clientes</span></td>`;
+ if(!c)return `<td><span class="subtext">Sin ficha en Clientes</span>${kind==='flexi'&&f.name?`<button type="button" class="btn btn-small credit-make-client" data-action="flexi-make-client" data-id="${esc(f.id)}">Crear ficha</button>`:''}</td>`;
  const closed=['Vendido','No continuó'].includes(c.stage),n=creditIdleDays(f,c);
  let idle='';
  if(!closed&&n!==null){
@@ -176,8 +176,8 @@ function checkCreditRecord(r){
 // si ya va más adelante (Preaprobado, Aprobado o Vendido).
 const CREDIT_LATER_STAGES=['Preaprobado','Aprobado','Vendido'];
 function creditPhoneKey(v){const d=String(v||'').replace(/\D/g,'');return d.length>=8?d.slice(-8):'';}
-function creditSyncClient(next,rec,isNew,phoneChoice=''){
- const stage=creditMissing('solicitud',rec).length?'Documentos':'Credito ingresado';
+function creditSyncClient(next,rec,isNew,phoneChoice='',stageOverride=''){
+ const stage=stageOverride||(creditMissing('solicitud',rec).length?'Documentos':'Credito ingresado');
  const nameKey=norm(rec.name),phoneKey=creditPhoneKey(rec.phone);
  const phoneOwner=phoneKey?next.clients.find(x=>creditPhoneKey(x.phone)===phoneKey):null;
  let c=null,overwrite=false;
@@ -210,6 +210,25 @@ function creditSyncClient(next,rec,isNew,phoneChoice=''){
  }
  rec.clientId=c.id;
  return {client:c,stage,created:isNew};
+}
+// ¿Ya hay alguien en Clientes con ese DUI, teléfono o nombre? Devuelve la ficha que más coincide.
+function clientDupMatch(rec,data=db){
+ const digits=v=>String(v||'').replace(/\D/g,''),dk=digits(rec.dui),pk=creditPhoneKey(rec.phone),nk=norm(rec.name||'');
+ let best=null;
+ for(const c of data.clients){
+  const by=[];
+  if(dk.length===9&&digits(c.dui)===dk)by.push('DUI');
+  if(pk&&creditPhoneKey(c.phone)===pk)by.push('teléfono');
+  if(nk&&!c.namePending&&norm(c.name)===nk)by.push('nombre');
+  if(by.length&&(!best||by.length>best.by.length))best={client:c,by};
+ }
+ return best;
+}
+// Aviso antes de crear la ficha: elegir usar la que ya existe o crear otra.
+function clientDupConfirm(m,prefix){
+ const c=m.client,list=m.by.length>1?m.by.slice(0,-1).join(', ')+' y '+m.by.at(-1):m.by[0];
+ creditConfirm('Este cliente ya existe',`<p>Ya hay alguien en Clientes con el mismo <strong>${esc(list)}</strong>:</p><div class="credit-confirm-client"><strong>${esc(c.name)}</strong><span>${[c.dui?'DUI '+c.dui:'',c.phone,c.stage,c.archived?'archivado':''].filter(Boolean).map(esc).join(' · ')}</span></div><p>¿Es la misma persona?</p>`,
+  [[prefix+'-dup-new','No, crear otro cliente',''],[prefix+'-dup-link','Sí, usar esa ficha','btn-primary']]);
 }
 // Ventana emergente en el centro, encima del formulario (el formulario queda abierto detrás).
 function creditConfirm(title,html,buttons){
