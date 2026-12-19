@@ -436,9 +436,10 @@ async function duiHandlePdf(file){
 const duiImageFrom=dt=>[...(dt?.files||[])].find(f=>f.type.startsWith('image/')||duiIsPdf(f))||[...(dt?.items||[])].map(i=>i.kind==='file'&&i.type.startsWith('image/')?i.getAsFile():null).find(Boolean);
 
 /* ---------- PDF con las dos caras ---------- */
-async function duiPDF(front,back,name){
+async function duiPDF(front,back,name,into=null){
  const J=globalThis.jspdf?.jsPDF;if(!J)throw Error('No se pudo cargar el generador de PDF.');
- const doc=new J({unit:'pt',format:'letter',orientation:'portrait',compress:true});
+ const doc=into||new J({unit:'pt',format:'letter',orientation:'portrait',compress:true});
+ if(into)doc.addPage('letter','portrait');
  let y=DUI_PAGE.top;
  for(const blob of [front,back]){
   if(!blob)continue;
@@ -448,6 +449,7 @@ async function duiPDF(front,back,name){
   doc.addImage(data,'JPEG',DUI_PAGE.left,y,w,h,undefined,'NONE');
   y+=h+DUI_PAGE.gap;
  }
+ if(into)return doc;
  doc.setProperties({title:'DUI - '+name});
  return doc.output('blob');
 }

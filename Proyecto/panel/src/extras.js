@@ -15,7 +15,7 @@ function backupStatus(){
 function renderBackupBanner(){
  const el=$('backup-banner');if(!el)return;const s=backupStatus();el.hidden=!s;if(!s)return;
  const text=s.days===null?'Todavía no hay un respaldo descargado en esta PC.':`Tu último respaldo fue el ${fmtDate(s.last)} (hace ${s.days} días).`;
- el.innerHTML=`<span>${icon('download')}<strong>${esc(text)}</strong> Tus datos viven solo en este navegador.</span><span class="backup-banner-actions"><button class="btn btn-small btn-primary" data-action="export-json">Descargar respaldo</button><button class="btn btn-small btn-quiet" data-action="backup-later">Recordame en una semana</button></span>`;
+ el.innerHTML=`<span>${icon('download')}<strong>${esc(text)}</strong> Tus datos viven solo en este navegador.</span><span class="backup-banner-actions"><button class="btn btn-small btn-primary" data-action="export-json">Descargar respaldo</button>${typeof autoBackupCard==='function'?'<a class="btn btn-small" href="#ajustes">Activar respaldo automático</a>':''}<button class="btn btn-small btn-quiet" data-action="backup-later">Recordame en una semana</button></span>`;
 }
 const exportJSONBase=exportJSON;
 exportJSON=function(){exportJSONBase();writeLocal(BACKUP_KEY,today());renderBackupBanner();};

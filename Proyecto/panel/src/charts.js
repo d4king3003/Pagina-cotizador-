@@ -15,6 +15,23 @@ function goalData(period){
  if(period===month()){const day=Number(today().slice(8,10)),dim=daysInMonth(period);projection=day>0?Math.round(units/day*dim):units;}
  return {units,target,projection,period};
 }
+// Comisión del mes con tantas motos (mismo esquema: % sobre la base por moto + bono del tramo)
+function commissionForUnits(plan,units){
+ const top=plan.tiers.reduce((a,t)=>!a||t.units>a.units?t:a,null),tier=plan.tiers.find(t=>t.units===units)||(top&&units>top.units?top:null);
+ return tier?Math.round(cents(plan.unitBase)*units*Math.round(tier.rate*100)/10000)+cents(tier.bonus):null;
+}
+function goalMoney(period,g){
+ const plan=payrollPlan(db,period),now=commissionForUnits(plan,g.units),next=commissionForUnits(plan,g.units+1),atGoal=commissionForUnits(plan,g.target);
+ if(now===null)return '';
+ const parts=[`<div><span>Comisión hasta hoy</span><strong>${chartMoney(now)}</strong></div>`];
+ if(next!==null&&next>now)parts.push(`<div><span>Con 1 moto más</span><strong>${chartMoney(next)}</strong><small>+${chartMoney(next-now)}</small></div>`);
+ else{
+  // Si una moto más no cambia la comisión, se muestra desde cuántas motos sube
+  for(let u=g.units+2;u<=g.units+20;u++){const c=commissionForUnits(plan,u);if(c!==null&&c>now){if(u!==g.target)parts.push(`<div><span>Con ${u} motos</span><strong>${chartMoney(c)}</strong><small>empieza el siguiente tramo</small></div>`);break;}}
+ }
+ if(g.units<g.target&&atGoal!==null)parts.push(`<div><span>Si llegás a ${g.target}</span><strong>${chartMoney(atGoal)}</strong></div>`);
+ return `<div class="goal-money">${parts.join('')}</div>`;
+}
 function goalCard(period,compact=false){
  const g=goalData(period),scale=Math.max(g.target,g.units,g.projection||0),pct=v=>Math.min(100,v/scale*100);
  const done=g.units>=g.target,share=Math.round(g.units/g.target*100);
@@ -30,6 +47,8 @@ function goalCard(period,compact=false){
    <div class="goal-target" style="left:${pct(g.target)}%"><span>Meta ${g.target}</span></div>
   </div>
   ${projText?`<p class="goal-note">${projText}</p>`:''}
+  ${goalMoney(period,g)}
+  <button type="button" class="text-button goal-edit" data-action="edit-payroll" data-id="${esc(period)}">Cambiar meta</button>
  </section>`;
 }
 

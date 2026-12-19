@@ -219,9 +219,11 @@ function flexiManualImage(blob,f){
 }
 
 /* ---------- Adenda (formato original, carta) ---------- */
-function flexiAdendaPDF(f){
- const doc=needPDF(),pt=v=>v*25.4/72;
- doc.addImage(FLEXI_ASSETS.adenda,'JPEG',0,0,215.9,279.4,undefined,'FAST');
+// into: hoja nueva en un PDF en puntos (expediente del cliente)
+function flexiAdendaPDF(f,into=null){
+ const doc=into||needPDF(),pt=into?v=>v:v=>v*25.4/72;
+ if(into)doc.addPage('letter','portrait');
+ doc.addImage(FLEXI_ASSETS.adenda,'JPEG',0,0,pt(612),pt(792),undefined,'FAST');
  doc.setTextColor(0,0,0);
  const put=(t,x,y,maxW,{size=10,align='left',bold=false}={})=>{t=String(t||'');if(!t)return;doc.setFont('helvetica',bold?'bold':'normal');pdfFit(doc,t,pt(maxW),size);doc.text(t,pt(x),pt(y),{align});};
  put(f.name,66,113.6,334);
@@ -229,7 +231,7 @@ function flexiAdendaPDF(f){
  put('X',f.authorize==='no'?451.85:424.4,451.6,10,{size:11,align:'center',bold:true});
  const [d,m,y]=flexiDateParts(f.adendaDate||today());
  put(d,140,644.6,78,{size:11,align:'center'});put(m,268,644.6,78,{size:11,align:'center'});put(y,362,644.6,78,{size:11,align:'center'});
- return doc.output('blob');
+ return into?doc:doc.output('blob');
 }
 function flexiOpenAdenda(f){
  if(!f.name||!f.dui){toast('Para la Adenda faltan '+[!f.name&&'el nombre',!f.dui&&'el DUI'].filter(Boolean).join(' y ')+'.',true);if(!$('flexi-form'))openFlexiForm(f.id);flexiError('Para la Adenda escribí el nombre y el DUI del cliente.');return;}

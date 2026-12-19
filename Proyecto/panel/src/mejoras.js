@@ -1,0 +1,198 @@
+/* ---------- Mejoras: respaldo automático, cumpleaños, documentos del crédito y expediente ---------- */
+
+/* ===== 1. Respaldo automático en una carpeta de la compu =====
+   Chrome deja elegir una carpeta (por ejemplo una de OneDrive) y guardar ahí sin preguntar cada vez.
+   Se guarda un archivo por día (se reemplaza con cada cambio) y se conservan los últimos 30. */
+const AUTO_BACKUP_KEEP=30,AUTO_BACKUP_PREFIX='Respaldo-Panel-TVS-';
+let autoBackupDir=null,autoBackupState='off',autoBackupTimer=0,autoBackupLast='',autoBackupError='';
+function autoBackupIdb(){return new Promise((ok,bad)=>{const r=indexedDB.open('tvs-panel-respaldo',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');r.onsuccess=()=>ok(r.result);r.onerror=()=>bad(r.error);});}
+async function autoBackupKV(mode,fn){const d=await autoBackupIdb();return new Promise((ok,bad)=>{const t=d.transaction('kv',mode),q=fn(t.objectStore('kv'));t.oncomplete=()=>ok(q?.result);t.onerror=()=>bad(t.error);});}
+const autoBackupSupported=()=>typeof window.showDirectoryPicker==='function';
+async function autoBackupInit(){
+ if(demo)return;
+ try{
+  autoBackupDir=await autoBackupKV('readonly',s=>s.get('dir'))||null;
+  autoBackupLast=await autoBackupKV('readonly',s=>s.get('last'))||'';
+ }catch{autoBackupDir=null;}
+ if(!autoBackupDir){autoBackupState='off';return autoBackupPaint();}
+ const perm=await autoBackupDir.queryPermission?.({mode:'readwrite'}).catch(()=>'prompt')||'granted';
+ autoBackupState=perm==='granted'?'on':'needs-permission';
+ autoBackupPaint();
+ if(autoBackupState==='on')autoBackupSchedule(0);
+}
+function autoBackupSchedule(delay=4000){clearTimeout(autoBackupTimer);if(autoBackupState==='on')autoBackupTimer=setTimeout(autoBackupWrite,delay);}
+async function autoBackupWrite(){
+ if(!autoBackupDir||demo)return false;
+ try{
+  const name=AUTO_BACKUP_PREFIX+today()+'.json';
+  const file=await autoBackupDir.getFileHandle(name,{create:true}),w=await file.createWritable();
+  await w.write(JSON.stringify({...db,exportedAt:new Date().toISOString()},null,1));await w.close();
+  // Se borran los respaldos más viejos (solo los que hizo el panel)
+  const names=[];for await(const [n,h] of autoBackupDir.entries())if(h.kind==='file'&&n.startsWith(AUTO_BACKUP_PREFIX)&&n.endsWith('.json'))names.push(n);
+  names.sort().reverse();for(const old of names.slice(AUTO_BACKUP_KEEP))await autoBackupDir.removeEntry(old).catch(()=>{});
+  autoBackupLast=new Date().toISOString();autoBackupError='';await autoBackupKV('readwrite',s=>s.put(autoBackupLast,'last'));
+  autoBackupState='on';autoBackupPaint();return true;
+ }catch(err){
+  autoBackupError=err?.name==='NotAllowedError'?'':String(err?.message||err);
+  autoBackupState=err?.name==='NotAllowedError'?'needs-permission':'error';autoBackupPaint();return false;
+ }
+}
+async function autoBackupChoose(){
+ if(!autoBackupSupported()){toast('Este navegador no deja elegir carpetas. Usá Chrome o Edge actualizado.',true);return;}
+ let dir;try{dir=await window.showDirectoryPicker({id:'tvs-respaldo',mode:'readwrite',startIn:'documents'});}catch(err){if(err?.name!=='AbortError')toast('No se pudo usar esa carpeta: '+(err?.message||err),true);return;}
+ autoBackupDir=dir;await autoBackupKV('readwrite',s=>s.put(dir,'dir'));autoBackupState='on';
+ if(await autoBackupWrite())toast('Listo: el panel guarda tu respaldo solo en la carpeta «'+dir.name+'».');
+}
+async function autoBackupAllow(){
+ if(!autoBackupDir)return autoBackupChoose();
+ const perm=await autoBackupDir.requestPermission({mode:'readwrite'}).catch(()=>'denied');
+ if(perm==='granted'){autoBackupState='on';if(await autoBackupWrite())toast('Respaldo de hoy guardado.');}
+ else toast('Chrome no dio permiso para la carpeta. Tocá otra vez y elegí «Permitir».',true);
+}
+async function autoBackupStop(){autoBackupDir=null;autoBackupState='off';try{await autoBackupKV('readwrite',s=>{s.delete('dir');return s.delete('last');});}catch{}autoBackupPaint();toast('Respaldo automático apagado. Los archivos que ya se guardaron siguen en la carpeta.');}
+function autoBackupWhen(){if(!autoBackupLast)return 'todavía ninguno';const d=new Date(autoBackupLast),t=d.toLocaleTimeString('es-SV',{hour:'numeric',minute:'2-digit'});return (autoBackupLast.slice(0,10)===new Date().toISOString().slice(0,10)?'hoy ':fmtDate(autoBackupLast)+' ')+t;}
+function autoBackupCard(){
+ const s=autoBackupState,name=autoBackupDir?.name||'';
+ const body=!autoBackupSupported()?'<p class="subtext">Este navegador no deja guardar en una carpeta. Abrí el panel en Chrome o Edge actualizado.</p>'
+  :s==='off'?'<p class="subtext">Elegí una carpeta y el panel guarda ahí una copia de tus registros cada día, sola, cada vez que hacés un cambio. Si la carpeta es de OneDrive o Google Drive, la copia también queda en la nube. Se guardan los últimos 30 días.</p><div class="row-actions" style="margin-top:16px"><button class="btn btn-primary" data-action="autobackup-choose">Elegir carpeta</button></div>'
+  :`<div class="autobackup-status ${s==='on'?'is-on':'is-warn'}"><strong>${s==='on'?'Activado':s==='error'?'No se pudo guardar':'Falta dar permiso'}</strong><span>Carpeta «${esc(name)}» · último respaldo: ${esc(autoBackupWhen())}</span>${autoBackupError?`<span>${esc(autoBackupError)}</span>`:''}</div>
+   ${s==='needs-permission'?'<p class="subtext">Chrome pide permiso otra vez para escribir en la carpeta. Tocá «Dar permiso» y elegí «Permitir en cada visita» para que no vuelva a preguntar.</p>':''}
+   <div class="row-actions" style="margin-top:14px">${s==='on'?'<button class="btn" data-action="autobackup-now">Guardar ahora</button>':'<button class="btn btn-primary" data-action="autobackup-allow">Dar permiso</button>'}<button class="btn" data-action="autobackup-choose">Cambiar carpeta</button><button class="btn btn-quiet" data-action="autobackup-stop">Apagar</button></div>`;
+ return `<div class="card autobackup-card" id="autobackup-card" style="margin-top:22px"><div class="card-head"><h2>Respaldo automático</h2>${icon('download')}</div><div class="card-body">${body}<p class="subtext" style="margin-top:12px">Las fotos de los DUI no van en el respaldo: quedan guardadas en este Chrome.</p></div></div>`;
+}
+// Aviso en Resumen cuando Chrome pide el permiso de nuevo
+function autoBackupBanner(){return autoBackupState==='needs-permission'?`<div class="callout autobackup-banner"><div><strong>Respaldo automático en pausa</strong><p class="subtext">Chrome necesita tu permiso para seguir guardando en la carpeta «${esc(autoBackupDir?.name||'')}».</p></div><button class="btn btn-primary" data-action="autobackup-allow">Dar permiso</button></div>`:'';}
+function autoBackupPaint(){
+ const card=$('autobackup-card');if(card)card.outerHTML=autoBackupCard();
+ if(typeof renderBackupBanner==='function')renderBackupBanner();
+ const banner=document.querySelector('#view-resumen .autobackup-banner');
+ if(autoBackupState!=='needs-permission')banner?.remove();
+ else if(!banner)document.querySelector('#view-resumen .metrics')?.insertAdjacentHTML('beforebegin',autoBackupBanner());
+}
+// Con el respaldo automático activado ya no hace falta el aviso de descargar respaldo
+backupStatus=(base=>function(){return autoBackupState==='on'?null:base();})(backupStatus);
+// Cada cambio guardado programa el respaldo del día
+commit=(base=>function(...args){const ok=base.apply(this,args);if(ok)autoBackupSchedule();return ok;})(commit);
+renderSettings=(base=>function(){base();const cards=document.querySelectorAll('#view-ajustes .two-col>div>.card');(cards[0]||document.querySelector('#view-ajustes .two-col>div'))?.insertAdjacentHTML('afterend',autoBackupCard());})(renderSettings);
+
+/* ===== 3. Cumpleaños ===== */
+function birthdayNext(birth){
+ const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(birth||'');if(!m)return null;
+ const t=today(),y=Number(t.slice(0,4)),base=Date.parse(t+'T12:00:00Z');
+ for(const year of [y,y+1]){
+  let mo=Number(m[2]),d=Number(m[3]);
+  if(mo===2&&d===29&&!(year%4===0&&(year%100!==0||year%400===0)))d=28;
+  const at=Date.UTC(year,mo-1,d,12),days=Math.round((at-base)/864e5);
+  if(days>=0)return {days,age:year-Number(m[1]),date:new Date(at).toISOString().slice(0,10)};
+ }
+ return null;
+}
+function upcomingBirthdays(within=7){
+ return db.clients.filter(c=>!c.archived).map(c=>({c,next:birthdayNext(clientBirth(c))})).filter(x=>x.next&&x.next.days<=within&&x.next.age>0&&x.next.age<120).sort((a,b)=>a.next.days-b.next.days);
+}
+const localDay=iso=>new Date(iso).toLocaleDateString('en-CA',{timeZone:'America/El_Salvador'});
+const birthdayGreeted=c=>(c.history||[]).some(h=>h.text==='Felicitación de cumpleaños enviada.'&&localDay(h.at)===today());
+function birthdayWhen(n){if(n.days===0)return `Hoy cumple ${n.age} años`;if(n.days===1)return `Mañana cumple ${n.age}`;return new Intl.DateTimeFormat('es-SV',{weekday:'long',day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(n.date+'T12:00:00Z'))+` · cumple ${n.age}`;}
+function birthdayCard(){
+ const list=upcomingBirthdays();if(!list.length)return '';
+ const rows=list.map(({c,next})=>{const done=next.days===0&&birthdayGreeted(c);return `<div class="task bday-row${next.days===0?' is-today':''}"><span class="avatar">${esc(initials(c.name))}</span><div class="task-main"><span class="task-name">${esc(c.name)}</span><span class="task-detail">${esc(birthdayWhen(next))}${c.phone?'':' · sin teléfono'}</span></div>${done?'<span class="bday-done">Felicitado</span>':`<button class="btn btn-whatsapp btn-small" data-action="bday-wa" data-id="${esc(c.id)}">${WA_ICON}Felicitar</button>`}</div>`;}).join('');
+ return `<div class="card bday-card"><div class="card-head"><h2>Cumpleaños</h2><span class="subtext">Próximos 7 días</span></div><div class="task-list">${rows}</div></div>`;
+}
+function birthdayText(c){const first=String(c.name||'').trim().split(/\s+/)[0]||'';const nice=first.charAt(0).toUpperCase()+first.slice(1).toLowerCase();return `¡Feliz cumpleaños, ${nice}! 🎂 Te saluda ${db.settings.advisor||''} de ${db.settings.agency||'TVS'}. Te deseo un excelente día junto a los tuyos. Cualquier cosa que necesités de tu moto, aquí estoy para ayudarte.`;}
+renderHome=(base=>function(){
+ base();
+ const first=document.querySelector('#view-resumen .dashboard-grid>div:first-child');
+ const html=birthdayCard();if(first&&html)(first.firstElementChild||first).insertAdjacentHTML(first.firstElementChild?'afterend':'afterbegin',html);
+ const banner=autoBackupBanner();if(banner)document.querySelector('#view-resumen .metrics')?.insertAdjacentHTML('beforebegin',banner);
+})(renderHome);
+
+/* ===== 5. Documentos que entregó el cliente (por crédito) ===== */
+const DOC_LISTS={
+ credit:['DUI (frente y reverso)','Recibo de luz o agua','Comprobante de ingresos','Buró firmado','Solicitud firmada','Cotizador firmado'],
+ flexi:['DUI (frente y reverso)','Recibo de luz o agua','Comprobante de ingresos','Adenda firmada']
+};
+const docsFormsOf=kind=>kind==='flexi'?db.flexiForms||[]:db.creditForms||[];
+function docsCount(f,kind){const list=DOC_LISTS[kind],got=(f.docsChecked||[]).filter(d=>list.includes(d)).length;return {got,total:list.length};}
+function docsPill(f,kind){const {got,total}=docsCount(f,kind),ok=got===total;return `<button type="button" class="docs-pill ${ok?'is-ok':'is-missing'}" data-action="docs-check" data-kind="${kind}" data-id="${esc(f.id)}" title="Documentos que entregó el cliente">${ok?icon('check'):''}Documentos ${got}/${total}</button>`;}
+creditStatusCell=(base=>function(f,kind){return base(f,kind).replace(/<\/td>$/,docsPill(f,kind==='flexi'?'flexi':'credit')+'</td>');})(creditStatusCell);
+function openDocsCheck(kind,id){
+ const f=docsFormsOf(kind).find(x=>x.id===id);if(!f)return;
+ const have=new Set(f.docsChecked||[]);
+ openModal('Documentos · '+(f.name||f.dui||'cliente'),`<p class="subtext" style="margin-top:0">Marcá lo que ya te entregó. ${kind==='flexi'?'Crédito Flexi Cuotas.':'Crédito Crediopciones.'}</p><div class="docs-list">${DOC_LISTS[kind].map((d,i)=>`<label class="check docs-item"><input type="checkbox" name="doc" value="${esc(d)}"${have.has(d)?' checked':''}><span>${esc(d)}</span></label>`).join('')}</div>`,
+  `<button class="btn" data-close>Cancelar</button><button class="btn btn-primary" data-action="docs-save" data-kind="${kind}" data-id="${esc(id)}">Guardar</button>`,460);
+}
+function saveDocsCheck(kind,id){
+ const checked=[...document.querySelectorAll('#modal input[name="doc"]:checked')].map(i=>i.value);
+ const next=clone(db),list=kind==='flexi'?next.flexiForms:next.creditForms,f=(list||[]).find(x=>x.id===id);if(!f)return;
+ f.docsChecked=checked;f.updatedAt=new Date().toISOString();
+ const c=next.clients.find(x=>x.id===f.clientId),total=DOC_LISTS[kind].length;
+ if(c)eventFor(c,`Documentos del crédito: ${checked.length} de ${total}${checked.length===total?' (completos)':''}.`);
+ if(commit(next,checked.length===total?'Documentos completos.':`Faltan ${total-checked.length} ${total-checked.length===1?'documento':'documentos'}.`))$('modal').close();
+}
+
+/* ===== 7. Expediente del cliente en un solo PDF ===== */
+function dossierRecords(c){
+ const dk=duiKey(c.dui),same=f=>f.clientId===c.id||(dk&&duiKey(f.dui)===dk);
+ const credits=(db.creditForms||[]).filter(same),flexis=(db.flexiForms||[]).filter(same);
+ const ids=new Set(credits.map(f=>f.id));
+ const deliveries=(db.deliveryForms||[]).filter(f=>same(f)||(f.creditId&&ids.has(f.creditId)));
+ return {credits,flexis,deliveries};
+}
+async function clientDossier(id){
+ const c=client(id);if(!c)return;
+ const J=globalThis.jspdf?.jsPDF;if(!J){toast('No se pudo cargar el generador de PDF.',true);return;}
+ toast('Armando el expediente…');
+ const {credits,flexis,deliveries}=dossierRecords(c),done=[],skipped=[];
+ const doc=new J({unit:'pt',format:'letter',orientation:'portrait',compress:true});creditFonts(doc);
+ const pageOf=()=>doc.getNumberOfPages()+1;
+ // Fotos del DUI
+ const dk=duiKey(c.dui)||duiKey(credits[0]?.dui)||duiKey(flexis[0]?.dui)||duiKey(deliveries[0]?.dui);
+ const photos=dk?await duiLoad(dk):null;
+ if(photos?.front||photos?.back){const p=pageOf();try{await duiPDF(photos.front,photos.back,c.name,doc);done.push(['DUI (frente y reverso)',p]);}catch{skipped.push('Fotos del DUI');}}
+ for(const f of credits)for(const k of ['buro','cotizador','solicitud']){
+  const label=({buro:'Buró',cotizador:'Cotizador Siete Tres',solicitud:'Solicitud de crédito'})[k];
+  if(creditMissing(k,f).length){skipped.push(label+' (faltan datos)');continue;}
+  const p=pageOf();try{creditOriginalPDF(k,f,doc);done.push([label,p]);}catch{skipped.push(label);}
+ }
+ for(const f of flexis){
+  if(f.name&&f.dui){const p=pageOf();try{flexiAdendaPDF(f,doc);done.push(['Adenda Flexi Cuotas',p]);}catch{skipped.push('Adenda Flexi Cuotas');}}
+  try{
+   const blob=await flexiPNG(f),bmp=await createImageBitmap(blob),s=Math.min(540/bmp.width,720/bmp.height),w=bmp.width*s,h=bmp.height*s;bmp.close?.();
+   const p=pageOf();doc.addPage('letter','portrait');doc.addImage(new Uint8Array(await blob.arrayBuffer()),'PNG',(612-w)/2,36,w,h,undefined,'FAST');done.push(['Precalificador Flexi Cuotas',p]);
+  }catch{skipped.push('Precalificador Flexi Cuotas');}
+ }
+ for(const f of deliveries)for(const k of deliveryKindsFor(f)){
+  const label=DELIVERY_KINDS[k].label;
+  if(deliveryMissing(k,f).length){skipped.push(label+' (faltan datos)');continue;}
+  const p=pageOf();try{deliveryPDF(k,f,doc);done.push([label,p]);}catch{skipped.push(label);}
+ }
+ if(!done.length){toast('Todavía no hay documentos de este cliente para el expediente.',true);return;}
+ // Portada con el índice
+ doc.setPage(1);doc.setTextColor(22,36,59);doc.setFont('helvetica','bold');doc.setFontSize(22);doc.text('Expediente del cliente',56,80);
+ doc.setFontSize(15);doc.text(String(c.name||''),56,110);
+ doc.setFont('helvetica','normal');doc.setFontSize(11);doc.setTextColor(90,100,115);
+ const info=[c.dui?'DUI '+c.dui:'',c.phone?'Tel. '+c.phone:'',stock(c.stockId)?.label||'',c.stage].filter(Boolean).join('  ·  ');
+ doc.text(info,56,130);doc.text(`${db.settings.advisor||''} · ${db.settings.agency||''} · ${fmtDate(today())}`,56,148);
+ doc.setDrawColor(221,227,236);doc.line(56,166,556,166);
+ doc.setTextColor(22,36,59);doc.setFont('helvetica','bold');doc.setFontSize(12);doc.text('Contenido',56,192);
+ doc.setFont('helvetica','normal');doc.setFontSize(11);let y=214;
+ for(const [label,p] of done){doc.text(label,56,y);doc.text('página '+p,556,y,{align:'right'});y+=19;}
+ if(skipped.length){y+=14;doc.setTextColor(150,105,30);doc.setFont('helvetica','bold');doc.text('No incluidos',56,y);doc.setFont('helvetica','normal');y+=19;for(const s of [...new Set(skipped)]){doc.text('• '+s,56,y);y+=17;}}
+ const title='Expediente - '+String(c.name).replace(/\s+/g,' ').trim();
+ doc.setProperties({title});doc.viewerPreferences({DisplayDocTitle:true});
+ openPdfViewer('Expediente · '+c.name,doc.output('blob'),title.replace(/[\\/:*?"<>|]+/g,' ').slice(0,90)+' - '+today()+'.pdf');
+}
+viewClient=(base=>function(id){base(id);const row=document.querySelector('#modal .row-actions');if(row&&client(id))row.insertAdjacentHTML('beforeend',`<button class="btn" data-action="client-dossier" data-id="${esc(id)}">${icon('document')}Expediente PDF</button>`);})(viewClient);
+
+document.addEventListener('click',e=>{
+ const b=e.target.closest?.('[data-action]');if(!b)return;const a=b.dataset.action,id=b.dataset.id||'';
+ if(a==='autobackup-choose')autoBackupChoose();
+ else if(a==='autobackup-allow')autoBackupAllow();
+ else if(a==='autobackup-now')autoBackupWrite().then(ok=>ok&&toast('Respaldo guardado en «'+(autoBackupDir?.name||'')+'».'));
+ else if(a==='autobackup-stop')autoBackupStop();
+ else if(a==='bday-wa'){const c=client(id);if(!c)return;openWhatsApp(c,birthdayText(c));if(c.phone){const next=clone(db),nc=next.clients.find(x=>x.id===id);eventFor(nc,'Felicitación de cumpleaños enviada.');commit(next,'Felicitación registrada.');}}
+ else if(a==='docs-check')openDocsCheck(b.dataset.kind,id);
+ else if(a==='docs-save')saveDocsCheck(b.dataset.kind,id);
+ else if(a==='client-dossier')clientDossier(id);
+});
+setTimeout(autoBackupInit,0);

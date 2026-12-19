@@ -282,12 +282,13 @@ function deliveryWord(kind,f){
 }
 /* ---------- PDF con el documento original de fondo ---------- */
 // kind puede ser 'carta', 'matricula' (IPM), 'exoneracion' o 'todo' (los tres en un solo PDF, para imprimir de una vez).
-function deliveryPDF(kind,f){
+// into: se agrega a un PDF que ya existe (expediente del cliente)
+function deliveryPDF(kind,f,into=null){
  const D=DELIVERY_DOCS,kinds=kind==='todo'?deliveryKindsFor(f):[kind];
  if(kinds.some(k=>!D?.layouts?.[k]))throw Error('No se encontró el documento original.');
  const J=globalThis.jspdf?.jsPDF;if(!J)throw Error('No se pudo cargar el generador de PDF.');
- const doc=new J({unit:'pt',format:'letter',orientation:'portrait',compress:true});creditFonts(doc);
- const v=deliveryValues(f);let first=true;
+ const doc=into||new J({unit:'pt',format:'letter',orientation:'portrait',compress:true});if(!into)creditFonts(doc);
+ const v=deliveryValues(f);let first=!into;
  if(kinds.includes('compraventa')&&D.fonts?.gothic){doc.addFileToVFS('DidactGothic.ttf',D.fonts.gothic);doc.addFont('DidactGothic.ttf','Gothic','normal');if(D.fonts.gothicBold){doc.addFileToVFS('JostBold.ttf',D.fonts.gothicBold);doc.addFont('JostBold.ttf','Gothic','bold');}}
  for(const k of kinds){const lay=D.layouts[k];
   if(lay.flow){deliveryDrawFlow(doc,lay,v,first);first=false;continue;}
