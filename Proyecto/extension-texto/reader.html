@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Leer imagen</title><link rel="icon" href="icons/32.png"><link rel="stylesheet" href="history.css"><link rel="stylesheet" href="reader.css"></head>
+<body>
+<main>
+  <header>
+    <div><h1>Leer imagen</h1><p class="sub">Fotos, capturas y documentos escaneados (JPG, PNG, BMP, WEBP). Se leen dentro de tu compu, sin internet.</p></div>
+    <a class="btn" href="history.html">Ver historial</a>
+  </header>
+  <label id="drop" class="drop" tabindex="0">
+    <input type="file" id="file" accept="image/*,.bmp" multiple hidden>
+    <strong>Pegá una imagen con Ctrl+V, arrastrala aquí o tocá para elegirla</strong>
+    <span>Podés elegir varias a la vez.</span>
+  </label>
+  <div class="modes" role="group" aria-label="Modo de lectura">
+    <button type="button" data-mode="text">Texto</button><button type="button" data-mode="numbers">Números y códigos</button>
+  </div>
+  <ul id="results"></ul>
+</main>
+<div id="toast" class="toast" hidden></div>
+<script src="detect.js"></script>
+<script src="translate.js"></script>
+<script src="reader.js"></script>
+</body></html>

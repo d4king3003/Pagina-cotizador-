@@ -1,6 +1,6 @@
 // Marco para elegir la parte de la pantalla y tarjeta con el texto leído.
 (() => {
-  if (window.__copiarTexto) { window.__copiarTexto.start(window.__ctpMode); return; }
+  if (window.__copiarTexto) { if (!window.__ctpNoStart) window.__copiarTexto.start(window.__ctpMode); window.__ctpNoStart = false; return; }
   let layer = null, box = null, card = null, x0 = 0, y0 = 0, mode = 'text';
   const MODES = { text: 'Texto', numbers: 'Números y códigos' };
 
@@ -62,7 +62,7 @@
     const c = showCard(head(msg.copied ? 'Texto copiado' : 'Texto leído') +
       (found.length ? '<p class="ctp-label">Datos encontrados · tocá uno para copiar solo ese dato</p><div class="ctp-chips"></div>' : '') +
       '<textarea spellcheck="false" aria-label="Texto leído"></textarea><div class="ctp-actions"><span class="ctp-note"></span><button type="button" data-copy>Copiar todo</button><button type="button" data-again>Marcar otra</button></div>' +
-      `<div class="ctp-links"><button type="button" class="ctp-link" data-reread>Releer como ${MODES[other].toLowerCase()}</button><button type="button" class="ctp-link" data-history>Ver historial</button></div>`);
+      `<div class="ctp-links"><button type="button" class="ctp-link" data-reread>Releer como ${MODES[other].toLowerCase()}</button><button type="button" class="ctp-link" data-translate>Traducir</button><button type="button" class="ctp-link" data-history>Ver historial</button></div>`);
     const ta = c.querySelector('textarea'), note = c.querySelector('.ctp-note'); ta.value = msg.text;
     note.textContent = msg.copied ? 'Pegalo con Ctrl+V. Podés corregirlo aquí.' : 'Revisalo y tocá Copiar todo.';
     const chips = c.querySelector('.ctp-chips');
@@ -82,8 +82,11 @@
     c.querySelector('[data-again]').addEventListener('click', () => start());
     c.querySelector('[data-reread]').addEventListener('click', () => chrome.runtime.sendMessage({ type: 'reread', mode: other, id: msg.id }));
     c.querySelector('[data-history]').addEventListener('click', () => chrome.runtime.sendMessage({ type: 'open-history' }));
+    c.querySelector('[data-translate]').addEventListener('click', () => chrome.runtime.sendMessage({ type: 'open-reader', id: msg.id, text: ta.value, translate: true }));
   });
 
   window.__copiarTexto = { start };
-  start(window.__ctpMode);
+  // Con clic derecho sobre una imagen no hace falta marcar: se lee la imagen entera
+  if (!window.__ctpNoStart) start(window.__ctpMode);
+  window.__ctpNoStart = false;
 })();

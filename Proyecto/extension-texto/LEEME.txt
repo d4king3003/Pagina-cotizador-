@@ -16,6 +16,19 @@ USAR
 2. Arrastrá un rectángulo sobre el texto (Esc cancela).
 3. El texto queda copiado: pegalo con Ctrl+V. Si algo salió mal leído, corregilo en la tarjeta y tocá Copiar.
 
+LEER UNA IMAGEN O FOTO
+- Clic derecho sobre cualquier imagen de una página > "Copiar texto de esta imagen": la lee entera, sin tener que marcarla.
+- Clic derecho en el ícono de la extensión > "Leer imagen o foto de la compu…": se abre una página donde pegás una
+  imagen con Ctrl+V, la arrastrás o la elegís (JPG, PNG, BMP, WEBP; varias a la vez). Sirve para fotos de WhatsApp
+  guardadas, capturas y documentos escaneados. También se abre con el botón "Leer imagen" del historial.
+- Cada lectura queda en el historial y muestra los mismos botones de datos (DUI, teléfono, motor…).
+
+TRADUCIR
+- En la tarjeta del texto leído tocá "Traducir"; también hay un botón Traducir en el historial y en "Leer imagen".
+- Usa el traductor que trae Chrome (versión 138 o más nueva): traduce dentro de tu compu, sin mandar el texto a otra página.
+  La primera vez Chrome descarga el idioma (necesita internet un momento); después funciona sin conexión.
+- Elegís si lo querés en español o en inglés. Es traducción automática: revisala antes de usarla.
+
 DATOS ENCONTRADOS
 - Debajo del texto leído salen botones con los datos que encontró: DUI, NIT, teléfono, correo, motor, chasis, placa y otros códigos.
   Tocá uno y copia solo ese dato.

@@ -14,10 +14,11 @@ function render() {
   const q = norm($('q').value.trim()), list = q ? items.filter(h => norm(h.text + ' ' + h.host).includes(q)) : items;
   $('list').replaceChildren(...list.map(h => {
     const li = document.createElement('li');
-    li.innerHTML = '<pre></pre><div class="row"><span class="meta"></span><button type="button" class="btn btn-primary" data-copy>Copiar</button><button type="button" class="btn" data-del>Borrar</button></div>';
+    li.innerHTML = '<pre></pre><div class="row"><span class="meta"></span><button type="button" class="btn" data-tr>Traducir</button><button type="button" class="btn btn-primary" data-copy>Copiar</button><button type="button" class="btn" data-del>Borrar</button></div>';
     li.querySelector('pre').textContent = h.text;
     li.querySelector('.meta').textContent = when(h.at) + (h.host ? ' · ' + h.host : '');
     li.querySelector('[data-copy]').onclick = async () => { await navigator.clipboard.writeText(h.text); toast('Copiado. Pegalo con Ctrl+V.'); };
+    li.querySelector('[data-tr]').onclick = () => chrome.runtime.sendMessage({ type: 'open-reader', id: h.id, text: h.text, translate: true });
     li.querySelector('[data-del]').onclick = () => save(items.filter(x => x.id !== h.id));
     return li;
   }));
