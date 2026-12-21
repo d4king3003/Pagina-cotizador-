@@ -57,7 +57,7 @@ function emptyDelivery(){return {id:'',creditId:'',clientId:'',saleType:'credito
 function deliveryFromCredit(f){
  const q=creditQuote(f),chosen=q.terms.find(t=>t.months===f.months);
  return {creditId:f.id,clientId:f.clientId||'',saleType:'credito',name:f.name,dui:f.dui,occupation:f.position||'',model:f.model||'',year:f.year||'',price:f.price??null,
-  prima:f.price?'$'+creditMoney(q.fee+q.prima):'',plan:'SIETE TRES 47%',payment:chosen&&f.price?'$'+creditMoney(chosen.payment):'',months:f.price?String(f.months):'',balance:f.price?'$'+creditMoney(q.amount):'',age:ageFrom(f.birth)};
+  prima:f.price?'$'+creditMoney(q.fee+q.prima):'',plan:creditPlanName(creditPlan(f)).toUpperCase(),payment:chosen&&f.price?'$'+creditMoney(chosen.payment):'',months:f.price?String(f.months):'',balance:f.price?'$'+creditMoney(q.amount):'',age:ageFrom(f.birth)};
 }
 // Espacios especiales copiados de otros sistemas (no se ven en el PDF) pasan a ser espacios normales.
 const cleanSpaces=v=>String(v??'').replace(/[\s\u00A0\u2000-\u200B\u202F\u205F\u3000\uFEFF]+/g,' ').trim();

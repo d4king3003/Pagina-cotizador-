@@ -8,7 +8,7 @@ const CREDIT_OFFICE={buro:{label:'Word',ext:'docx',mime:'application/vnd.openxml
 function creditCotizadorCheck(f){
  if(!f.model)throw Error('Para el Cotizador escribí el modelo de la moto.');
  if(!f.price)throw Error('Para el Cotizador escribí el valor de la moto.');
- const problem=creditDownProblem(f.price,Number(creditTotalDown(f))||0);if(problem)throw Error('No se puede descargar el Cotizador. '+problem);
+ const problem=creditDownProblem(f.price,Number(creditTotalDown(f))||0,creditPlan(f));if(problem)throw Error('No se puede descargar el Cotizador. '+problem);
 }
 function creditValues(kind,f){
  const txt=v=>v===null||v===undefined?'':String(v).replace(/[\s\u00A0\u2000-\u200B\u202F\u205F\u3000\uFEFF]+/g,' ').trim();
@@ -117,6 +117,12 @@ function creditOriginalPDF(kind,f,into=null){
  const v=creditValues(kind,f);
  if(kind==='buro')creditDrawBuro(doc,lay,v);
  else for(const item of lay.items)creditDrawItem(doc,item,v[item.key]);
+ if(kind==='cotizador'&&creditPlan(f).id!=='siete-tres-47'){
+  // La hoja original dice PLAN SIETE TRES; se tapa y se escribe el plan elegido.
+  doc.setFillColor(255,255,255);doc.rect(130,128,250,25,'F');
+  doc.setFont('helvetica','bold');doc.setFontSize(creditPlanTitle(creditPlan(f)).length>34?13.5:16);doc.setTextColor(0,0,0);
+  doc.text(creditPlanTitle(creditPlan(f)),254,148.6,{align:'center'});
+ }
  if(kind==='solicitud'&&(v.sex==='F'||v.sex==='M')){const [x,y]=lay.radios[v.sex];doc.setFillColor(0,0,0);doc.circle(x,y,1.45,'F');}
  return doc;
 }
@@ -151,7 +157,7 @@ function creditPrint(kind,f){
  }
  try{
   let doc=null;for(const k of kinds)doc=creditOriginalPDF(k,f,doc);
-  const title=kind==='todo'?'Documentos de crédito':({buro:'Buró',cotizador:'Cotizador Siete Tres',solicitud:'Solicitud de crédito'})[kind];
+  const title=kind==='todo'?'Documentos de crédito':({buro:'Buró',cotizador:'Cotizador',solicitud:'Solicitud de crédito'})[kind];
   doc.setProperties({title:`${title} - ${String(f.name).replace(/\s+/g,' ').trim()}`});doc.viewerPreferences({DisplayDocTitle:true});
   openPdfViewer(title,doc.output('blob'),creditFileName(kind==='todo'?'Documentos de credito':CREDIT_DOCS[kind][0],f));
   return true;
@@ -159,7 +165,7 @@ function creditPrint(kind,f){
 }
 function creditPrintMenu(id){
  const f=(db.creditForms||[]).find(x=>x.id===id);if(!f)return;
- openModal('Imprimir',`<p>El documento se abre aquí mismo, con el formato original de Crediopciones, listo para imprimir o descargar.</p><div class="credit-office-list">${[['buro','Buró'],['cotizador','Cotizador Siete Tres'],['solicitud','Solicitud de crédito'],['todo','Los tres documentos juntos'],['dui','DUI (frente y reverso)']].map(([k,l])=>`<button class="btn" data-action="credit-print" data-doc="${k}" data-id="${esc(f.id)}">${esc(l)}</button>`).join('')}</div>`,`<button class="btn" data-close>Cerrar</button>`,480);
+ openModal('Imprimir',`<p>El documento se abre aquí mismo, con el formato original de Crediopciones, listo para imprimir o descargar.</p><div class="credit-office-list">${[['buro','Buró'],['cotizador','Cotizador'],['solicitud','Solicitud de crédito'],['todo','Los tres documentos juntos'],['dui','DUI (frente y reverso)']].map(([k,l])=>`<button class="btn" data-action="credit-print" data-doc="${k}" data-id="${esc(f.id)}">${esc(l)}</button>`).join('')}</div>`,`<button class="btn" data-close>Cerrar</button>`,480);
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-action="credit-print-menu"],[data-action="credit-print"],[data-action="credit-save-print"]');if(!b)return;
@@ -175,6 +181,7 @@ for(const kind of Object.keys(CREDIT_DOCS))CREDIT_DOCS[kind][1]=f=>creditOrigina
 // Misma revisión de campos que el PDF; descarga el Excel o Word original lleno.
 function downloadCreditOffice(kind,f){
  const [name]=CREDIT_DOCS[kind]||[],o=CREDIT_OFFICE[kind];if(!name||!o)return false;
+ if(kind==='cotizador'&&creditPlan(f).id!=='siete-tres-47'){toast(`El Excel del Cotizador tiene las fórmulas del plan Siete Tres. Para ${creditPlanName(creditPlan(f))} usá Imprimir o el PDF.`,true);return false;}
  const missing=creditMissing(kind,f);
  if(missing.length){
   const list=missing.map(creditFieldLabel),msg=`No se puede descargar ${CREDIT_DOC_NAMES[kind]}: faltan ${list.length} ${list.length===1?'campo':'campos'}. Completá: ${list.join(', ')}.`;

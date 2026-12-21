@@ -1,7 +1,22 @@
-// Ingreso de crédito Crediopciones · Plan Siete Tres 47%.
+// Ingreso de crédito Crediopciones · todos los planes (Siete Tres, Cinco Cinco, Moto Plus, especiales).
 // Un solo formulario llena tres documentos PDF: Buró, Cotizador y Solicitud.
 const CREDIT_LOGOS=/*CREDIT_LOGOS*/null;
 const SIETE_TRES={rate:0.47,periods:12,fee:0.07,terms:[12,18,24,30,36,40,48]};
+// Planes de Crediopciones (los mismos del cotizador). Siete Tres llega a 48 cuotas; los demás, hasta 40.
+const CREDIT_PLANS=[
+ {id:'siete-tres-47',name:'Siete Tres',rate:.47,fee:{mode:'percent',value:7},terms:[12,18,24,30,36,40,48]},
+ {id:'cinco-cinco-47',name:'Cinco Cinco',rate:.47,fee:{mode:'percent',value:5},terms:[12,18,24,30,36,40]},
+ {id:'recompra-45',name:'Especial Recompra',rate:.45,fee:{mode:'none',value:0},terms:[12,18,24,30,36,40]},
+ {id:'especial-55',name:'Especial',rate:.55,fee:{mode:'none',value:0},terms:[12,18,24,30,36,40]},
+ {id:'moto-plus-60',name:'Moto Plus',rate:.60,fee:{mode:'fixed',value:100},terms:[12,18,24,30,36,40]},
+ {id:'especial-62',name:'Especial',rate:.62,fee:{mode:'none',value:0},terms:[12,18,24,30,36,40]},
+ {id:'promocional-cero-64',name:'Promocional Cero Prima',rate:.64,fee:{mode:'none',value:0},terms:[12,18,24,30,36,40]},
+ {id:'especial-cero-74',name:'Especial Cero Prima',rate:.74,fee:{mode:'none',value:0},terms:[12,18,24,30,36,40]}];
+const creditPlan=f=>CREDIT_PLANS.find(p=>p.id===f?.plan)||CREDIT_PLANS[0];
+const creditPlanName=p=>`${p.name} ${Math.round(p.rate*100)}%`;
+const creditPlanTitle=p=>`PLAN ${p.name.toUpperCase()} TASA ${Math.round(p.rate*100)}% C IVA`;
+const creditPlanFeeText=p=>p.fee.mode==='percent'?`gastos ${p.fee.value} %`:p.fee.mode==='fixed'?`gastos $${p.fee.value}`:'sin gastos';
+const creditSellTerms=p=>p.terms.filter(n=>n<=40);
 const CREDIT_REF_COUNT=2;
 // En el panel solo se ofrecen plazos de 12 a 40 meses (lo que se puede vender). Los documentos siguen mostrando hasta 48.
 const CREDIT_SELL_TERMS=SIETE_TRES.terms.filter(n=>n<=40);
@@ -29,22 +44,23 @@ function normalizeDUI(value){
 function creditMoney(n){return new Intl.NumberFormat('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}).format(Number(n)||0);}
 
 // Misma fórmula que el Excel PLAN SIETE TRES 47: cuota = P·(i/12) / (1 − (1 + i/12)^−n).
-function sieteTresQuote(price,down){
- const value=Number(price)||0,prima=Number(down)||0,amount=Math.max(0,value-prima),r=SIETE_TRES.rate/SIETE_TRES.periods;
- return {value,prima,amount,fee:value*SIETE_TRES.fee,primaRate:value?prima/value:0,
-  terms:SIETE_TRES.terms.map(n=>({months:n,payment:amount?amount*r/(1-Math.pow(1+r,-n)):0}))};
+// Los demás planes usan la misma fórmula con su tasa.
+function sieteTresQuote(price,down,plan=CREDIT_PLANS[0]){
+ const value=Number(price)||0,prima=Number(down)||0,amount=Math.max(0,value-prima),r=plan.rate/12;
+ return {value,prima,amount,fee:creditFee(value,plan),primaRate:value?prima/value:0,plan,
+  terms:plan.terms.map(n=>({months:n,payment:amount?amount*r/(1-Math.pow(1+r,-n)):0}))};
 }
 
 // Prima: lo que se escribe es el total que da el cliente. De ahí salen los gastos de formalización (7 % del valor)
 // y lo que sobra es la prima que baja la moto. Los créditos guardados antes de este cambio (sin downIncludesFee)
 // tenían la prima ya sin gastos y se siguen leyendo igual.
-function creditFee(price){return Math.round((Number(price)||0)*SIETE_TRES.fee*100)/100;}
-function creditNetDown(f){const total=Number(f.down)||0;return f.downIncludesFee?Math.max(0,Math.round((total-creditFee(f.price))*100)/100):total;}
-function creditTotalDown(f){if(f.down===null||f.down===undefined||f.down==='')return f.down;return f.downIncludesFee||!(Number(f.down)>0)||!f.price?f.down:Math.round((Number(f.down)+creditFee(f.price))*100)/100;}
-function creditQuote(f){return sieteTresQuote(f.price,creditNetDown(f));}
-function creditDownProblem(price,total){
- const fee=creditFee(price);if(!(Number(price)>0))return '';
- if(total>0&&total<fee)return `Lo que da el cliente ($${creditMoney(total)}) no alcanza para los gastos de formalización ($${creditMoney(fee)}). Escribí 0 si no hay prima o un total mayor.`;
+function creditFee(price,plan=CREDIT_PLANS[0]){const v=Number(price)||0;return plan.fee.mode==='percent'?Math.round(v*plan.fee.value)/100:plan.fee.mode==='fixed'&&v>0?plan.fee.value:0;}
+function creditNetDown(f){const total=Number(f.down)||0;return f.downIncludesFee?Math.max(0,Math.round((total-creditFee(f.price,creditPlan(f)))*100)/100):total;}
+function creditTotalDown(f){if(f.down===null||f.down===undefined||f.down==='')return f.down;return f.downIncludesFee||!(Number(f.down)>0)||!f.price?f.down:Math.round((Number(f.down)+creditFee(f.price,creditPlan(f)))*100)/100;}
+function creditQuote(f){return sieteTresQuote(f.price,creditNetDown(f),creditPlan(f));}
+function creditDownProblem(price,total,plan=CREDIT_PLANS[0]){
+ const fee=creditFee(price,plan);if(!(Number(price)>0))return '';
+ if(fee>0&&total>0&&total<fee)return `Lo que da el cliente ($${creditMoney(total)}) no alcanza para los gastos de formalización ($${creditMoney(fee)}). Escribí 0 si no hay prima o un total mayor.`;
  if(Math.max(0,total-fee)>=price)return 'La prima (sin los gastos de formalización) debe ser menor que el valor de la moto: si cubre todo el valor, no hay nada que financiar.';
  return '';
 }
@@ -56,7 +72,7 @@ function validateCreditForms(v){
  const refs=list=>Array.isArray(list)&&list.length<=10&&list.every(r=>r&&str(r.name,150)&&str(r.phone,50)&&str(r.relation,80));
  for(const f of v.creditForms){
   if(!f||typeof f.id!=='string'||!/^[\w-]{1,100}$/.test(f.id)||ids.has(f.id))throw new Error('Hay un crédito sin identificador válido o repetido.');ids.add(f.id);
-  if(!str(f.clientId,100)||!f.name?.trim()||!/^\d{8}-\d$/.test(f.dui)||CREDIT_TEXT.some(k=>!str(f[k],k==='detail'?5000:300))||CREDIT_NUMBERS.some(k=>!num(f[k]))||!SIETE_TRES.terms.includes(f.months)||!refs(f.famRefs)||!refs(f.friendRefs))throw new Error('Hay un crédito con datos inválidos.');
+  if(!str(f.clientId,100)||!f.name?.trim()||!/^\d{8}-\d$/.test(f.dui)||CREDIT_TEXT.some(k=>!str(f[k],k==='detail'?5000:300))||CREDIT_NUMBERS.some(k=>!num(f[k]))||(f.plan!==undefined&&!CREDIT_PLANS.some(p=>p.id===f.plan))||!creditPlan(f).terms.includes(f.months)||!refs(f.famRefs)||!refs(f.friendRefs))throw new Error('Hay un crédito con datos inválidos.');
  }
 }
 
@@ -113,8 +129,8 @@ function creditStageClass(st){return st==='Vendido'?'is-sold':st==='No continuó
 if(typeof document!=='undefined')document.addEventListener('change',e=>{const el=e.target;if(el?.matches?.('select.inline-select[data-lead-field=stage]')){el.classList.remove('is-sold','is-lost');const k=creditStageClass(el.value);if(k)el.classList.add(k);}});
 function creditPanel(){
  const list=[...(db.creditForms||[])].filter(creditInMonth).sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)));
- const rows=list.map(f=>{const q=creditQuote(f),chosen=q.terms.find(t=>t.months===f.months);return `<tr><td><strong>${esc(f.name)}</strong><small>DUI ${esc(f.dui)}${f.phone?' · '+esc(f.phone):''} · ${esc(fmtDate(String(f.updatedAt).slice(0,10)))}</small></td><td>${f.model?esc(f.model):'<span class="subtext">Sin moto</span>'}<small>${f.price?'$'+creditMoney(f.price)+' · prima $'+creditMoney(creditNetDown(f)):'Sin precio'}</small></td><td>${chosen&&f.price?'$'+creditMoney(chosen.payment)+'<small>'+f.months+' cuotas</small>':'—'}</td>${creditStatusCell(f)}<td><div class="table-actions credit-pdf-actions"><button class="btn" data-action="credit-precal-email" data-id="${esc(f.id)}" title="Borrador de Outlook a Crediopciones con el Buró y el DUI adjuntos">${icon('download')}Correo precalificación</button><button class="btn" data-action="credit-edit" data-id="${esc(f.id)}">Editar</button>${rowMenu(`<button class="btn" data-action="client-messages" data-kind="credit" data-id="${esc(f.id)}">Mensajes al cliente</button><button class="btn" data-action="doc-checks" data-kind="credit" data-id="${esc(f.id)}">Consultar DUI y esquelas</button><button class="btn" data-action="credit-print-menu" data-id="${esc(f.id)}">Imprimir Buró, Cotizador o Solicitud</button><button class="btn" data-action="credit-office-menu" data-id="${esc(f.id)}">Excel/Word original lleno</button>`)}</div></td></tr>`;}).join('');
- return `<section class="card credit-panel" aria-labelledby="credit-panel-title"><div class="card-head"><div><h2 id="credit-panel-title">Ingresar crédito · Crediopciones</h2><p class="subtext">Plan Siete Tres 47% · Buró, Cotizador y Solicitud con el formato original.</p></div><button class="btn btn-primary" data-action="credit-new">+ Ingresar crédito</button></div>${list.length?`<div class="table-wrap"><table><thead><tr><th>Cliente</th><th>Moto</th><th>Cuota</th><th>Estado</th><th><span class="sr-only">Documentos y acciones</span></th></tr></thead><tbody>${rows}</tbody></table></div>`:`${creditMonth&&(db.creditForms||[]).length?`<div class="empty compact">${icon('document')}<h3>No hay créditos Crediopciones en ${esc(monthLabel(creditMonth))}</h3><p>Cambiá el mes arriba o tocá «Todos los meses».</p></div>`:`<div class="empty compact">${icon('document')}<h3>Todavía no hay créditos ingresados</h3><p>Para la precalificación basta con el nombre y el DUI: guardá y descargá el Buró.</p></div>`}`}</section>`;
+ const rows=list.map(f=>{const q=creditQuote(f),chosen=q.terms.find(t=>t.months===f.months);return `<tr><td><strong>${esc(f.name)}</strong><small>DUI ${esc(f.dui)}${f.phone?' · '+esc(f.phone):''} · ${esc(fmtDate(String(f.updatedAt).slice(0,10)))}</small></td><td>${f.model?esc(f.model):'<span class="subtext">Sin moto</span>'}<small>${f.price?'$'+creditMoney(f.price)+' · prima $'+creditMoney(creditNetDown(f)):'Sin precio'}</small></td><td>${chosen&&f.price?'$'+creditMoney(chosen.payment)+'<small>'+f.months+' cuotas · '+esc(creditPlanName(creditPlan(f)))+'</small>':'—'}</td>${creditStatusCell(f)}<td><div class="table-actions credit-pdf-actions"><button class="btn" data-action="credit-precal-email" data-id="${esc(f.id)}" title="Borrador de Outlook a Crediopciones con el Buró y el DUI adjuntos">${icon('download')}Correo precalificación</button><button class="btn" data-action="credit-edit" data-id="${esc(f.id)}">Editar</button>${rowMenu(`<button class="btn" data-action="client-messages" data-kind="credit" data-id="${esc(f.id)}">Mensajes al cliente</button><button class="btn" data-action="doc-checks" data-kind="credit" data-id="${esc(f.id)}">Consultar DUI y esquelas</button><button class="btn" data-action="credit-print-menu" data-id="${esc(f.id)}">Imprimir Buró, Cotizador o Solicitud</button><button class="btn" data-action="credit-office-menu" data-id="${esc(f.id)}">Excel/Word original lleno</button>`)}</div></td></tr>`;}).join('');
+ return `<section class="card credit-panel" aria-labelledby="credit-panel-title"><div class="card-head"><div><h2 id="credit-panel-title">Ingresar crédito · Crediopciones</h2><p class="subtext">Todos los planes · Buró, Cotizador y Solicitud con el formato original.</p></div><button class="btn btn-primary" data-action="credit-new">+ Ingresar crédito</button></div>${list.length?`<div class="table-wrap"><table><thead><tr><th>Cliente</th><th>Moto</th><th>Cuota</th><th>Estado</th><th><span class="sr-only">Documentos y acciones</span></th></tr></thead><tbody>${rows}</tbody></table></div>`:`${creditMonth&&(db.creditForms||[]).length?`<div class="empty compact">${icon('document')}<h3>No hay créditos Crediopciones en ${esc(monthLabel(creditMonth))}</h3><p>Cambiá el mes arriba o tocá «Todos los meses».</p></div>`:`<div class="empty compact">${icon('document')}<h3>Todavía no hay créditos ingresados</h3><p>Para la precalificación basta con el nombre y el DUI: guardá y descargá el Buró.</p></div>`}`}</section>`;
 }
 
 /* ---------- Formulario ---------- */
@@ -131,8 +147,8 @@ function openCreditForm(id='',clientId=''){
  <div class="form-grid">${selectField('Cliente del panel · opcional','clientId',clientOptions(f.clientId,'Sin vincular'),true)}</div>
  <h3 class="credit-step"><span>1</span>Buró · precalificación</h3><p class="subtext credit-step-note">Con estos dos datos ya podés guardar y descargar el Buró.</p>
  <div class="form-grid">${cIn('Nombre completo según DUI','name',f.name,{req:true,full:true})}${cIn('Número de DUI','dui',f.dui,{req:true,hint:'9 dígitos; el guion se pone solo (01234567-8)',mode:'numeric',max:10})}${cIn('Teléfono celular','phone',f.phone,{type:'tel',mode:'tel',max:50})}</div>
- <h3 class="credit-step"><span>2</span>Cotizador Siete Tres 47%</h3><p class="subtext credit-step-note">Para descargar el Cotizador se necesitan el nombre, el teléfono celular y todos los campos de esta sección.</p>
- <div class="form-grid">${cIn('Moto (modelo)','model',f.model,{list:'credit-models',full:true})}${cIn('Año','year',f.year,{mode:'numeric',max:10})}${cIn('Valor de la moto $','price',f.price,{type:'number',mode:'decimal'})}${cIn('Prima total que da el cliente $','down',creditTotalDown(f),{type:'number',mode:'decimal',hint:'Incluye los gastos de formalización: el panel los resta. Dejá 0 si no hay prima.'})}${selectField('Plazo elegido','months',options((CREDIT_SELL_TERMS.includes(Number(f.months))?CREDIT_SELL_TERMS:SIETE_TRES.terms).map(n=>[n,n+' cuotas']),f.months))}<div class="field"><span class="field-label">Cuota del plazo elegido</span><output id="credit-chosen" class="credit-chosen">—</output></div>
+ <h3 class="credit-step"><span>2</span>Cotizador</h3><p class="subtext credit-step-note">Para descargar el Cotizador se necesitan el nombre, el teléfono celular y todos los campos de esta sección.</p>
+ <div class="form-grid"><div class="field full"><label for="credit-plan">Plan de Crediopciones</label><select id="credit-plan" name="plan">${CREDIT_PLANS.map(p=>`<option value="${p.id}"${p.id===creditPlan(f).id?' selected':''}>${esc(creditPlanName(p))} · ${esc(creditPlanFeeText(p))}</option>`).join('')}</select></div>${cIn('Moto (modelo)','model',f.model,{list:'credit-models',full:true})}${cIn('Año','year',f.year,{mode:'numeric',max:10})}${cIn('Valor de la moto $','price',f.price,{type:'number',mode:'decimal'})}${cIn('Prima total que da el cliente $','down',creditTotalDown(f),{type:'number',mode:'decimal',hint:'Si el plan tiene gastos de formalización, van incluidos: el panel los resta. Dejá 0 si no hay prima.'})}${selectField('Plazo elegido','months',creditMonthOptions(creditPlan(f),f.months))}<div class="field"><span class="field-label">Cuota del plazo elegido</span><output id="credit-chosen" class="credit-chosen">—</output></div>
  <div class="field full"><div class="credit-preview" id="credit-preview" aria-live="polite"></div></div>
  ${cIn('Vendedor','vendor',f.vendor)}${cIn('Agencia','agency',f.agency)}${cIn('Teléfono de la agencia','agencyPhone',f.agencyPhone,{type:'tel',mode:'tel',max:50})}</div>
  <h3 class="credit-step"><span>3</span>Solicitud de crédito</h3><p class="subtext credit-step-note">Para descargar la Solicitud se necesitan todos los campos, menos otros ingresos, punto de referencia y teléfono del trabajo, y el detalle.</p>
@@ -157,7 +173,7 @@ function clientPrefill(clientId){
 function readCreditForm(form){
  const fd=new FormData(form),text=k=>String(fd.get(k)??'').trim(),number=k=>{const raw=text(k);if(raw==='')return null;const n=Number(raw);if(!Number.isFinite(n)||n<0||n>1e10)throw Error('Revisá el valor numérico de '+k+'.');return Math.round(n*100)/100;};
  const r={};for(const k of CREDIT_TEXT)r[k]=k==='detail'?text(k):text(k).replace(/[\u00A0\u2000-\u200B\u202F\u205F\u3000\uFEFF\t ]+/g,' ');for(const k of CREDIT_NUMBERS)r[k]=number(k);
- r.clientId=text('clientId');r.months=Number(text('months'))||18;r.downIncludesFee=true;
+ r.clientId=text('clientId');r.months=Number(text('months'))||18;r.downIncludesFee=true;r.plan=creditPlan({plan:text('plan')}).id;
  const refs=kind=>Array.from({length:CREDIT_REF_COUNT},(_,i)=>({name:text(`${kind}-${i}-name`),phone:text(`${kind}-${i}-phone`),relation:CREDIT_RELATION[kind]}));
  r.famRefs=refs('fam');r.friendRefs=refs('friend');
  return r;
@@ -166,8 +182,8 @@ function checkCreditRecord(r){
  if(!r.name)throw Error('Escribí el nombre completo según el DUI.');
  if(r.name.length>150)throw Error('El nombre es demasiado largo.');
  r.dui=normalizeDUI(r.dui);
- if(r.price!==null&&r.down!==null&&Math.max(0,r.down-creditFee(r.price))>=r.price)throw Error('La prima (sin los gastos de formalización) debe ser menor que el valor de la moto.');
- if(!SIETE_TRES.terms.includes(r.months))throw Error('Elegí un plazo válido.');
+ if(r.price!==null&&r.down!==null&&Math.max(0,r.down-creditFee(r.price,creditPlan(r)))>=r.price)throw Error('La prima (sin los gastos de formalización) debe ser menor que el valor de la moto.');
+ if(!creditPlan(r).terms.includes(r.months))throw Error('Elegí un plazo válido para el plan '+creditPlanName(creditPlan(r))+'.');
  return r;
 }
 // Al guardar un crédito, el cliente queda en Clientes del mes:
@@ -267,20 +283,22 @@ function saveCreditForm(){
  if(old){Object.assign(old,rec,{updatedAt:now});rec=old;}
  else{rec=Object.assign({id:uid(),createdAt:now,updatedAt:now},rec);next.creditForms.push(rec);creditDraft={id:rec.id};}
  const synced=creditSyncClient(next,rec,!old,phoneChoice);
- if(rec.clientId){const c=next.clients.find(c=>c.id===rec.clientId);if(c&&typeof eventFor==='function')eventFor(c,old?'Datos de crédito Crediopciones actualizados.':'Crédito Crediopciones ingresado (Siete Tres 47%).');}
+ if(rec.clientId){const c=next.clients.find(c=>c.id===rec.clientId);if(c&&typeof eventFor==='function')eventFor(c,old?'Datos de crédito Crediopciones actualizados.':`Crédito Crediopciones ingresado (${creditPlanName(creditPlan(rec))}).`);}
  if(!commit(next,old?'Crédito actualizado.':'Crédito guardado.'))return null;
  return (db.creditForms||[]).find(f=>f.id===rec.id)||rec;
 }
 function showCreditError(msg){const el=$('credit-error');if(el){el.textContent=msg;el.hidden=false;el.scrollIntoView({block:'nearest'});}else toast(msg,true);}
+function creditMonthOptions(plan,months){const sell=creditSellTerms(plan),list=sell.includes(Number(months))?sell:plan.terms;return options(list.map(n=>[n,n+' cuotas']),list.includes(Number(months))?months:36);}
 function updateCreditPreview(){
  const form=$('credit-form');if(!form)return;
  const price=Number(form.price.value)||0,down=Number(form.down.value)||0,box=$('credit-preview'),out=$('credit-chosen');
- if(!price){box.innerHTML='<p class="subtext">Ingresá el valor de la moto para ver las cuotas de 12 a 48 meses.</p>';out.textContent='—';return;}
- const problem=creditDownProblem(price,down);
+ const plan=creditPlan({plan:form.plan?.value});
+ if(!price){box.innerHTML=`<p class="subtext">Ingresá el valor de la moto para ver las cuotas del plan ${esc(creditPlanName(plan))}.</p>`;out.textContent='—';return;}
+ const problem=creditDownProblem(price,down,plan);
  if(problem){box.innerHTML=`<p class="form-error" style="margin:0">${esc(problem)}</p>`;out.textContent='—';return;}
- const q=creditQuote({price,down,downIncludesFee:true}),months=Number(form.months.value);
+ const q=creditQuote({price,down,downIncludesFee:true,plan:plan.id}),months=Number(form.months.value);
  out.textContent='$'+creditMoney(q.terms.find(t=>t.months===months)?.payment);
- box.innerHTML=`<div class="credit-summary"><span>Total que da el cliente <strong>$${creditMoney(down)}</strong></span><span>Gastos de formalización <strong>−$${creditMoney(q.fee)}</strong></span><span class="credit-net">Prima (sin gastos) <strong>$${creditMoney(q.prima)}</strong> <small>${(q.primaRate*100).toFixed(2)}%</small></span><span>Monto a financiar <strong>$${creditMoney(q.amount)}</strong></span></div><div class="credit-terms" role="group" aria-label="Elegí el plazo">${q.terms.filter(t=>CREDIT_SELL_TERMS.includes(t.months)||t.months===months).map(t=>`<button type="button" class="${t.months===months?'active':''}" data-credit-term="${t.months}" aria-pressed="${t.months===months}"><small>${t.months} cuotas</small>$${creditMoney(t.payment)}</button>`).join('')}</div>`;
+ box.innerHTML=`<div class="credit-summary"><span>Total que da el cliente <strong>$${creditMoney(down)}</strong></span>${q.fee>0?`<span>Gastos de formalización <strong>−$${creditMoney(q.fee)}</strong></span>`:'<span>Gastos de formalización <strong>no tiene</strong></span>'}<span class="credit-net">Prima (sin gastos) <strong>$${creditMoney(q.prima)}</strong> <small>${(q.primaRate*100).toFixed(2)}%</small></span><span>Monto a financiar <strong>$${creditMoney(q.amount)}</strong></span></div><div class="credit-terms" role="group" aria-label="Elegí el plazo">${q.terms.filter(t=>creditSellTerms(plan).includes(t.months)||t.months===months).map(t=>`<button type="button" class="${t.months===months?'active':''}" data-credit-term="${t.months}" aria-pressed="${t.months===months}"><small>${t.months} cuotas</small>$${creditMoney(t.payment)}</button>`).join('')}</div>`;
 }
 
 /* ---------- PDF ---------- */
@@ -328,13 +346,13 @@ function makeBuroPDF(f){
 function makeCotizadorPDF(f){
  if(!f.model)throw Error('Para el Cotizador escribí el modelo de la moto.');
  if(!f.price)throw Error('Para el Cotizador escribí el valor de la moto.');
- {const problem=creditDownProblem(f.price,f.downIncludesFee?Number(f.down)||0:(Number(f.down)||0)+creditFee(f.price));if(problem)throw Error('No se puede descargar el Cotizador. '+problem);}
+ {const problem=creditDownProblem(f.price,f.downIncludesFee?Number(f.down)||0:(Number(f.down)||0)+creditFee(f.price,creditPlan(f)),creditPlan(f));if(problem)throw Error('No se puede descargar el Cotizador. '+problem);}
  const doc=needPDF(),X=n=>n*0.28222,q=creditQuote(f),blue=[46,117,181];
  doc.setDrawColor(0);doc.setLineWidth(0.3);doc.rect(X(63),X(67),X(636-63),X(128-67));
  pdfLogo(doc,'credi',X(67),X(71),X(95),X(50));
  doc.setFont('helvetica','bold');doc.setFontSize(24);doc.setTextColor(...blue);doc.text('COTIZADOR SV',X(218),X(117));
  doc.setFontSize(7.5);doc.text('CC-CI-P-F-08',X(578),X(93),{align:'center'});doc.setDrawColor(...blue);doc.line(X(518),X(98),X(636),X(98));doc.text('V. 2.0 | 06 -03-2019',X(578),X(124),{align:'center'});
- doc.setTextColor(0);doc.setFontSize(13);doc.text('PLAN SIETE TRES TASA 47% C IVA',X(180),X(185));
+ doc.setTextColor(0);doc.setFontSize(13);doc.text(creditPlanTitle(creditPlan(f)),X(180),X(185));
  const label=(t,y)=>{doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(0);doc.text(t,X(214),y,{align:'right'});};
  const box=(x1,x2,y1,y2,t,opts={})=>{doc.setDrawColor(0);doc.setLineWidth(0.3);doc.rect(X(x1),X(y1),X(x2-x1),X(y2-y1));pdfCell(doc,t,X(x1),X(y1),X(x2-x1),X(y2-y1),{size:7.5,maxLines:1,...opts});};
  label('NOMBRE CLIENTE:',X(213));box(270,573,203,219,f.name);label('TELEFONO:',X(228));box(270,573,219,235,f.phone);
@@ -408,7 +426,7 @@ function makeSolicitudPDF(f){
  return doc;
 }
 
-const CREDIT_DOCS={buro:['Buro',makeBuroPDF],cotizador:['Cotizador Siete Tres',makeCotizadorPDF],solicitud:['Solicitud de credito',makeSolicitudPDF]};
+const CREDIT_DOCS={buro:['Buro',makeBuroPDF],cotizador:['Cotizador',makeCotizadorPDF],solicitud:['Solicitud de credito',makeSolicitudPDF]};
 // Campos obligatorios de cada documento. El Buró solo necesita nombre y DUI.
 const CREDIT_LABELS={name:'nombre',dui:'DUI',phone:'teléfono celular',model:'moto',year:'año',price:'valor de la moto',down:'prima total que da el cliente (poné 0 si no hay)',vendor:'vendedor',agency:'agencia',agencyPhone:'teléfono de la agencia',birth:'fecha de nacimiento',sex:'sexo',nationality:'nacionalidad',address:'dirección de residencia',addressRef:'punto de referencia',company:'empresa o negocio',position:'cargo',startDate:'fecha de ingreso',income:'ingreso mensual',workAddress:'dirección del trabajo'};
 const refFields=kind=>Array.from({length:CREDIT_REF_COUNT},(_,i)=>[`${kind}-${i}-name`,`${kind}-${i}-phone`]).flat();
@@ -448,6 +466,7 @@ document.addEventListener('input',e=>{if(!e.target.closest('#credit-form'))retur
 document.addEventListener('change',e=>{
  if(!e.target.closest('#credit-form'))return;
  if(e.target.name==='months')updateCreditPreview();
+ if(e.target.name==='plan'){const form=$('credit-form'),p=creditPlan({plan:e.target.value});form.months.innerHTML=creditMonthOptions(p,form.months.value);updateCreditPreview();}
  if(e.target.name==='clientId'&&e.target.value){const form=$('credit-form'),p=clientPrefill(e.target.value);for(const k of ['name','dui','phone','model','year','price'])if(form[k]&&!form[k].value&&p[k]!==undefined&&p[k]!==null&&p[k]!==''){form[k].value=p[k];if(k==='dui')form.dui.dispatchEvent(new Event('input',{bubbles:true}));}updateCreditPreview();}
  if(e.target.name==='dui'){try{e.target.value=normalizeDUI(e.target.value);}catch{}}
  // Al elegir la moto se completan el precio y el año guardados en Motos y precios (si están vacíos)

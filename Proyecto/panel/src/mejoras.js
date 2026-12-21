@@ -150,7 +150,7 @@ async function clientDossier(id){
  const photos=dk?await duiLoad(dk):null;
  if(photos?.front||photos?.back){const p=pageOf();try{await duiPDF(photos.front,photos.back,c.name,doc);done.push(['DUI (frente y reverso)',p]);}catch{skipped.push('Fotos del DUI');}}
  for(const f of credits)for(const k of ['buro','cotizador','solicitud']){
-  const label=({buro:'Buró',cotizador:'Cotizador Siete Tres',solicitud:'Solicitud de crédito'})[k];
+  const label=({buro:'Buró',cotizador:'Cotizador',solicitud:'Solicitud de crédito'})[k];
   if(creditMissing(k,f).length){skipped.push(label+' (faltan datos)');continue;}
   const p=pageOf();try{creditOriginalPDF(k,f,doc);done.push([label,p]);}catch{skipped.push(label);}
  }
