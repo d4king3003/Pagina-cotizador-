@@ -232,6 +232,7 @@ const getModel = id => MODELS.find(model => model.id === id) || null;
 const PLANS = Object.freeze([
   { id: 'siete-tres-47', name: 'Siete Tres', annualRate: .47, fee: { mode: 'percent', value: 7 }, source: 'PLAN SIETE TRES 47%.xlsx' },
   { id: 'cinco-cinco-47', name: 'Cinco Cinco', annualRate: .47, fee: { mode: 'percent', value: 5 }, source: 'PLAN CINCO CINCO TASA 47%.xlsx' },
+  { id: 'especial-44', name: 'Especial', annualRate: .44, fee: { mode: 'none', value: 0 }, terms: [12, 18, 24, 30, 36], minDownPercent: 50, source: 'PLAN ESPECIAL TASA 44%.xlsx' },
   { id: 'recompra-45', name: 'Especial Recompra', annualRate: .45, fee: { mode: 'none', value: 0 }, source: 'PLAN ESPECIAL RECOMPRA TASA 45%.xlsx' },
   { id: 'especial-55', name: 'Especial', annualRate: .55, fee: { mode: 'none', value: 0 }, source: 'PLAN ESPECIAL TASA 55%.xlsx' },
   { id: 'moto-plus-60', name: 'Moto Plus', annualRate: .60, fee: { mode: 'fixed', value: 100 }, source: 'PLAN MOTO PLUS TASA 60%.xlsx' },
@@ -267,10 +268,12 @@ function calculate({ planId, price, down = 0, downMode = 'amount', months = 40 }
   if (!['percent', 'amount'].includes(downMode)) return { valid: false, error: 'Elegí el formato de la prima.' };
   const downAmount = downMode === 'percent' ? priceValue * downValue / 100 : downValue;
   if (downAmount >= priceValue) return { valid: false, error: 'La prima debe ser menor que el precio de la moto para cotizar un crédito.' };
-  if (!TERMS.includes(Number(months))) return { valid: false, error: 'Elegí uno de los plazos disponibles, hasta 40 meses.' };
+  const planTerms = plan.terms || TERMS;
+  if (plan.minDownPercent && downAmount < priceValue * plan.minDownPercent / 100 - 0.005) return { valid: false, error: `Este plan pide prima mínima del ${plan.minDownPercent}% (${money(priceValue * plan.minDownPercent / 100)}).` };
+  if (!planTerms.includes(Number(months))) return { valid: false, error: `Elegí uno de los plazos disponibles, hasta ${planTerms[planTerms.length - 1]} meses.` };
   const principal = priceValue - downAmount;
   const fee = Math.round((administrativeFee(plan, priceValue) + Number.EPSILON) * 100) / 100;
-  const rows = TERMS.map(term => {
+  const rows = planTerms.map(term => {
     const monthly = payment(principal, plan.annualRate, term);
     const totalInstallments = monthly * term;
     return { months: term, monthly, totalInstallments, interest: totalInstallments - principal, total: totalInstallments + downAmount + fee };
@@ -454,6 +457,7 @@ function availableTerms(state) {
   if (state.financierId === 'monge') return availableMongeTerms(state.mongePlanId);
   // Flexiplan: plazos de 6 a 36 meses, y 42 y 48 (sin 40), como en la captura de la financiera.
   if (state.financierId === 'flexiplan') return [6, 12, 18, 24, 30, 36, 42, 48];
+  if (!state.financierId || state.financierId === 'crediopciones') return [...(PLANS.find(plan => plan.id === state.planId)?.terms || TERMS)];
   if (state.financierId !== 'bac') return [...TERMS];
   const profile = getBacProfile(state.bacProfile);
   if (!profile.salaried) return [12,18,24,30];
@@ -639,7 +643,7 @@ function renderFeeControls(plan, quote) {
   $('fee-amount').textContent = quote.valid ? money(quote.fee) : (plan.fee.mode === 'fixed' ? money(plan.fee.value) : '—');
   if (plan.fee.mode === 'fixed') { $('fee-rule').textContent = 'Gastos fijos de $100. La prima que ingresés se suma a estos gastos en «Prima total».'; return; }
   if (plan.fee.mode === 'percent') { $('fee-rule').textContent = `${plan.fee.value}% del precio de la moto. Se calcula automáticamente.`; return; }
-  $('fee-rule').textContent = 'Este plan no cobra gastos administrativos.';
+  $('fee-rule').textContent = 'Este plan no cobra gastos administrativos.' + (plan.minDownPercent ? ` Prima mínima: ${plan.minDownPercent}% del precio. Plazos de 12 a ${plan.terms[plan.terms.length - 1]} meses.` : '');
 }
 
 function render() {
@@ -660,7 +664,7 @@ function render() {
   const complete = quote.valid && quote.selected.eligible !== false;
   $('finance-heading').textContent = financier.name.toUpperCase();
   $('finance-footer').textContent = `${financier.name} · Cotizaciones en dólares`;
-  $('finance-count').textContent = isMonge ? '16 planes' : isBac ? '5 perfiles' : isFlex ? 'Estimado' : '8 planes';
+  $('finance-count').textContent = isMonge ? '16 planes' : isBac ? '5 perfiles' : isFlex ? 'Estimado' : `${PLANS.length} planes`;
   $('plan-controls').hidden = isBac || isFlex || isMonge;
   $('monge-controls').hidden = !isMonge;
   $('monge-plan-note').hidden = !isMonge || monge.variants.length === 1;

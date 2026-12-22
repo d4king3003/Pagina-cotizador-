@@ -6,6 +6,7 @@ const SIETE_TRES={rate:0.47,periods:12,fee:0.07,terms:[12,18,24,30,36,40,48]};
 const CREDIT_PLANS=[
  {id:'siete-tres-47',name:'Siete Tres',rate:.47,fee:{mode:'percent',value:7},terms:[12,18,24,30,36,40,48]},
  {id:'cinco-cinco-47',name:'Cinco Cinco',rate:.47,fee:{mode:'percent',value:5},terms:[12,18,24,30,36,40]},
+ {id:'especial-44',name:'Especial',rate:.44,fee:{mode:'none',value:0},terms:[12,18,24,30,36],minDown:50},
  {id:'recompra-45',name:'Especial Recompra',rate:.45,fee:{mode:'none',value:0},terms:[12,18,24,30,36,40]},
  {id:'especial-55',name:'Especial',rate:.55,fee:{mode:'none',value:0},terms:[12,18,24,30,36,40]},
  {id:'moto-plus-60',name:'Moto Plus',rate:.60,fee:{mode:'fixed',value:100},terms:[12,18,24,30,36,40]},
@@ -16,6 +17,7 @@ const creditPlan=f=>CREDIT_PLANS.find(p=>p.id===f?.plan)||CREDIT_PLANS[0];
 const creditPlanName=p=>`${p.name} ${Math.round(p.rate*100)}%`;
 const creditPlanTitle=p=>`PLAN ${p.name.toUpperCase()} TASA ${Math.round(p.rate*100)}% C IVA`;
 const creditPlanFeeText=p=>p.fee.mode==='percent'?`gastos ${p.fee.value} %`:p.fee.mode==='fixed'?`gastos $${p.fee.value}`:'sin gastos';
+const creditPlanOptionText=p=>creditPlanFeeText(p)+(p.minDown?` · prima mínima ${p.minDown} %`:'');
 const creditSellTerms=p=>p.terms.filter(n=>n<=40);
 const CREDIT_REF_COUNT=2;
 // En el panel solo se ofrecen plazos de 12 a 40 meses (lo que se puede vender). Los documentos siguen mostrando hasta 48.
@@ -61,6 +63,7 @@ function creditQuote(f){return sieteTresQuote(f.price,creditNetDown(f),creditPla
 function creditDownProblem(price,total,plan=CREDIT_PLANS[0]){
  const fee=creditFee(price,plan);if(!(Number(price)>0))return '';
  if(fee>0&&total>0&&total<fee)return `Lo que da el cliente ($${creditMoney(total)}) no alcanza para los gastos de formalización ($${creditMoney(fee)}). Escribí 0 si no hay prima o un total mayor.`;
+ if(plan.minDown&&Math.max(0,total-fee)<Number(price)*plan.minDown/100-0.005)return `El plan ${creditPlanName(plan)} pide prima mínima del ${plan.minDown} % ($${creditMoney(Number(price)*plan.minDown/100)}).`;
  if(Math.max(0,total-fee)>=price)return 'La prima (sin los gastos de formalización) debe ser menor que el valor de la moto: si cubre todo el valor, no hay nada que financiar.';
  return '';
 }
@@ -148,7 +151,7 @@ function openCreditForm(id='',clientId=''){
  <h3 class="credit-step"><span>1</span>Buró · precalificación</h3><p class="subtext credit-step-note">Con estos dos datos ya podés guardar y descargar el Buró.</p>
  <div class="form-grid">${cIn('Nombre completo según DUI','name',f.name,{req:true,full:true})}${cIn('Número de DUI','dui',f.dui,{req:true,hint:'9 dígitos; el guion se pone solo (01234567-8)',mode:'numeric',max:10})}${cIn('Teléfono celular','phone',f.phone,{type:'tel',mode:'tel',max:50})}</div>
  <h3 class="credit-step"><span>2</span>Cotizador</h3><p class="subtext credit-step-note">Para descargar el Cotizador se necesitan el nombre, el teléfono celular y todos los campos de esta sección.</p>
- <div class="form-grid"><div class="field full"><label for="credit-plan">Plan de Crediopciones</label><select id="credit-plan" name="plan">${CREDIT_PLANS.map(p=>`<option value="${p.id}"${p.id===creditPlan(f).id?' selected':''}>${esc(creditPlanName(p))} · ${esc(creditPlanFeeText(p))}</option>`).join('')}</select></div>${cIn('Moto (modelo)','model',f.model,{list:'credit-models',full:true})}${cIn('Año','year',f.year,{mode:'numeric',max:10})}${cIn('Valor de la moto $','price',f.price,{type:'number',mode:'decimal'})}${cIn('Prima total que da el cliente $','down',creditTotalDown(f),{type:'number',mode:'decimal',hint:'Si el plan tiene gastos de formalización, van incluidos: el panel los resta. Dejá 0 si no hay prima.'})}${selectField('Plazo elegido','months',creditMonthOptions(creditPlan(f),f.months))}<div class="field"><span class="field-label">Cuota del plazo elegido</span><output id="credit-chosen" class="credit-chosen">—</output></div>
+ <div class="form-grid"><div class="field full"><label for="credit-plan">Plan de Crediopciones</label><select id="credit-plan" name="plan">${CREDIT_PLANS.map(p=>`<option value="${p.id}"${p.id===creditPlan(f).id?' selected':''}>${esc(creditPlanName(p))} · ${esc(creditPlanOptionText(p))}</option>`).join('')}</select></div>${cIn('Moto (modelo)','model',f.model,{list:'credit-models',full:true})}${cIn('Año','year',f.year,{mode:'numeric',max:10})}${cIn('Valor de la moto $','price',f.price,{type:'number',mode:'decimal'})}${cIn('Prima total que da el cliente $','down',creditTotalDown(f),{type:'number',mode:'decimal',hint:'Si el plan tiene gastos de formalización, van incluidos: el panel los resta. Dejá 0 si no hay prima.'})}${selectField('Plazo elegido','months',creditMonthOptions(creditPlan(f),f.months))}<div class="field"><span class="field-label">Cuota del plazo elegido</span><output id="credit-chosen" class="credit-chosen">—</output></div>
  <div class="field full"><div class="credit-preview" id="credit-preview" aria-live="polite"></div></div>
  ${cIn('Vendedor','vendor',f.vendor)}${cIn('Agencia','agency',f.agency)}${cIn('Teléfono de la agencia','agencyPhone',f.agencyPhone,{type:'tel',mode:'tel',max:50})}</div>
  <h3 class="credit-step"><span>3</span>Solicitud de crédito</h3><p class="subtext credit-step-note">Para descargar la Solicitud se necesitan todos los campos, menos otros ingresos, punto de referencia y teléfono del trabajo, y el detalle.</p>
