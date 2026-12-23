@@ -114,7 +114,7 @@ const DOC_LISTS={
 const docsFormsOf=kind=>kind==='flexi'?db.flexiForms||[]:db.creditForms||[];
 function docsCount(f,kind){const list=DOC_LISTS[kind],got=(f.docsChecked||[]).filter(d=>list.includes(d)).length;return {got,total:list.length};}
 function docsPill(f,kind){const {got,total}=docsCount(f,kind),ok=got===total;return `<button type="button" class="docs-pill ${ok?'is-ok':'is-missing'}" data-action="docs-check" data-kind="${kind}" data-id="${esc(f.id)}" title="Documentos que entregó el cliente">${ok?icon('check'):''}Documentos ${got}/${total}</button>`;}
-creditStatusCell=(base=>function(f,kind){return base(f,kind).replace(/<\/td>$/,docsPill(f,kind==='flexi'?'flexi':'credit')+'</td>');})(creditStatusCell);
+// La pastilla de documentos va debajo del nombre y el DUI (la pone la fila de cada lista).
 function openDocsCheck(kind,id){
  const f=docsFormsOf(kind).find(x=>x.id===id);if(!f)return;
  const have=new Set(f.docsChecked||[]);

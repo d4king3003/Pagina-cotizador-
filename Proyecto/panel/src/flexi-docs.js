@@ -38,7 +38,7 @@ validateCreditForms=(base=>v=>{base(v);validateFlexiForms(v);})(validateCreditFo
 /* ---------- Panel ---------- */
 function flexiPanel(){
  const list=[...(db.flexiForms||[])].filter(creditInMonth).sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)));
- const rows=list.map(f=>{const c=flexiCalc(f);return `<tr><td><strong>${esc(f.name||'Sin nombre')}</strong><small>DUI ${esc(f.dui||'—')} · ${esc(fmtDate(String(f.updatedAt).slice(0,10)))}</small></td><td>${f.model?esc(f.model):'<span class="subtext">Sin moto</span>'}<small>${c.price?'$'+creditMoney(c.price)+' · prima $'+creditMoney(c.down||0):'Sin precio'}</small></td><td>${c.finance!==null?'$'+creditMoney(c.finance)+'<small>'+esc(f.months||'—')+' meses</small>':'—'}</td>${creditStatusCell(f,'flexi')}<td><div class="table-actions credit-pdf-actions"><button class="btn" data-action="flexi-edit" data-id="${esc(f.id)}">Editar</button><button class="btn flexi-to-credit-btn" data-action="flexi-to-credit" data-id="${esc(f.id)}" title="Abre Ingresar crédito de Crediopciones con estos datos">Pasar a Crediopciones</button>${rowMenu(`<button class="btn" data-action="client-messages" data-kind="flexi" data-id="${esc(f.id)}">Mensajes al cliente</button><button class="btn" data-action="doc-checks" data-kind="flexi" data-id="${esc(f.id)}">Consultar DUI y esquelas</button><button class="btn" data-action="flexi-adenda" data-id="${esc(f.id)}">Adenda (PDF)</button><button class="btn" data-action="flexi-copy" data-id="${esc(f.id)}">Copiar imagen del precalificador</button><button class="btn" data-action="flexi-png" data-id="${esc(f.id)}">Descargar imagen del precalificador</button><button class="btn" data-action="flexi-monge" data-id="${esc(f.id)}">Formulario de Monge</button>`)}</div></td></tr>`;}).join('');
+ const rows=list.map(f=>{const c=flexiCalc(f);return `<tr><td><strong>${esc(f.name||'Sin nombre')}</strong><small>DUI ${esc(f.dui||'—')} · ${esc(fmtDate(String(f.updatedAt).slice(0,10)))}</small>${typeof docsPill==='function'?docsPill(f,'flexi'):''}</td><td>${f.model?esc(f.model):'<span class="subtext">Sin moto</span>'}<small>${c.price?'$'+creditMoney(c.price)+' · prima $'+creditMoney(c.down||0):'Sin precio'}</small></td><td>${c.finance!==null?'$'+creditMoney(c.finance)+'<small>'+esc(f.months||'—')+' meses</small>':'—'}</td>${creditStatusCell(f,'flexi')}<td><div class="table-actions credit-pdf-actions"><button class="btn" data-action="flexi-edit" data-id="${esc(f.id)}">Editar</button><button class="btn flexi-to-credit-btn" data-action="flexi-to-credit" data-id="${esc(f.id)}" title="Abre Ingresar crédito de Crediopciones con estos datos">Pasar a Crediopciones</button>${rowMenu(`<button class="btn" data-action="client-messages" data-kind="flexi" data-id="${esc(f.id)}">Mensajes al cliente</button><button class="btn" data-action="doc-checks" data-kind="flexi" data-id="${esc(f.id)}">Consultar DUI y esquelas</button><button class="btn" data-action="flexi-adenda" data-id="${esc(f.id)}">Adenda (PDF)</button><button class="btn" data-action="flexi-copy" data-id="${esc(f.id)}">Copiar imagen del precalificador</button><button class="btn" data-action="flexi-png" data-id="${esc(f.id)}">Descargar imagen del precalificador</button><button class="btn" data-action="flexi-monge" data-id="${esc(f.id)}">Formulario de Monge</button>`)}</div></td></tr>`;}).join('');
  return `<section class="card credit-panel flexi-panel" aria-labelledby="flexi-panel-title"><div class="card-head"><div><h2 id="flexi-panel-title">Ingresar crédito · Flexi Cuotas</h2><p class="subtext">Monge · Adenda, precalificador y formulario de Monge.</p></div><button class="btn btn-primary" data-action="flexi-new">+ Crédito Flexi Cuotas</button></div>${list.length?`<div class="table-wrap"><table><thead><tr><th>Cliente</th><th>Moto</th><th>A financiar</th><th>Estado</th><th><span class="sr-only">Documentos y acciones</span></th></tr></thead><tbody>${rows}</tbody></table></div>`:`${creditMonth&&(db.flexiForms||[]).length?`<div class="empty compact">${icon('document')}<h3>No hay créditos Flexi Cuotas en ${esc(monthLabel(creditMonth))}</h3><p>Cambiá el mes arriba o tocá «Todos los meses».</p></div>`:`<div class="empty compact">${icon('document')}<h3>Todavía no hay créditos Flexi Cuotas</h3><p>Pegá el DUI del cliente, poné la moto, el precio y la prima, y listo.</p></div>`}`}</section>`;
 }
 renderRequests=(base=>function(){base();const view=$('view-financieras'),credit=view.querySelector('.credit-panel:not(.delivery-panel)');if(credit)credit.insertAdjacentHTML('afterend',flexiPanel());else view.insertAdjacentHTML('beforeend',flexiPanel());})(renderRequests);
@@ -50,6 +50,20 @@ function flexiFromCredit(c){
  (c.famRefs||[]).slice(0,2).forEach((r,i)=>{refs[i]={name:r.name||'',rel:'',phone:r.phone||''};});
  (c.friendRefs||[]).slice(0,2).forEach((r,i)=>{refs[2+i]={name:r.name||'',rel:r.name?'Amigo':'',phone:r.phone||''};});
  return {creditId:c.id,name:c.name||'',dui:c.dui||'',model:c.model||'',year:String(c.year||''),price:c.price??null,down:c.down??null,months:c.months?String(c.months):'',phone:c.phone||'',address:c.address||'',company:c.company||'',refs};
+}
+// Aviso que pasa de «cargando» a «listo» o «error», abajo a la derecha y encima de las ventanas.
+function promiseToast(title,text){
+ let box=document.getElementById('ptoast-stack');
+ if(!box){box=document.createElement('div');box.id='ptoast-stack';box.className='ptoast-stack';box.setAttribute('popover','manual');document.body.append(box);}
+ const el=document.createElement('div');el.className='ptoast is-loading';el.setAttribute('role','status');el.setAttribute('aria-live','polite');
+ const paint=(state,t,x)=>{el.className='ptoast is-'+state;el.innerHTML=`<span class="ptoast-icon" aria-hidden="true">${state==='loading'?'<span class="ptoast-spin"></span>':state==='ok'?icon('check'):'!'}</span><div class="ptoast-text"><strong>${esc(t)}</strong><span>${esc(x)}</span></div><button type="button" class="ptoast-close" aria-label="Cerrar aviso">×</button><span class="ptoast-bar" aria-hidden="true"></span>`;el.querySelector('.ptoast-close').onclick=close;};
+ let timer=0;const close=()=>{clearTimeout(timer);el.classList.add('is-leaving');setTimeout(()=>{el.remove();if(!box.children.length&&box.matches(':popover-open'))box.hidePopover();},180);};
+ // Se vuelve a mostrar para quedar encima de la ventana que se acaba de abrir.
+ // Con una ventana abierta, lo de afuera no se puede tocar: el aviso se pone dentro de esa ventana.
+ const raise=()=>{try{const m=$('modal'),host=m?.open?m:document.body;if(box.matches(':popover-open'))box.hidePopover();if(box.parentElement!==host)host.append(box);box.showPopover();}catch{}};
+ paint('loading',title,text);box.append(el);raise();
+ const end=(state,t,x)=>{paint(state,t,x);raise();timer=setTimeout(close,state==='ok'?6000:9000);};
+ return {done:(t,x)=>end('ok',t,x),fail:(t,x)=>end('error',t,x)};
 }
 // Monge → Crediopciones: los datos del crédito Flexi Cuotas pasan al formulario de Crediopciones.
 const FLEXI_FAMILY=['Padres','Hermano/a','Abuelo/a','Tío/a','Primo/a','Sobrino/a','Nieto/a','Cónyuge','Cuñado/a'];
@@ -66,7 +80,7 @@ function flexiToCredit(f){
  const data=creditFromFlexi(f),nm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/\s+/g,' ').trim(),list=db.creditForms||[],
   same=list.find(c=>data.dui&&c.dui===data.dui)||list.find(c=>nm(data.name)&&nm(c.name)===nm(data.name));
  openCreditForm(same?.id||'',same?'':data.clientId);
- const form=$('credit-form');if(!form)return;
+ const form=$('credit-form');if(!form)throw Error('No se pudo abrir Ingresar crédito.');
  let n=0;
  const put=(k,v)=>{const el=form.elements[k];if(!el||v===null||v===undefined||v==='')return;if(String(el.value).trim()&&k!=='clientId')return;
   if(el.tagName==='SELECT'&&![...el.options].some(o=>o.value===String(v)))return;el.value=v;if(k!=='clientId')n++;};
@@ -74,8 +88,7 @@ function flexiToCredit(f){
  if(data.months&&[...form.months.options].some(o=>o.value===String(data.months))&&!same)form.months.value=String(data.months);
  for(const [kind,list] of [['fam',data.fam],['friend',data.friend]])list.forEach((r,i)=>{put(`${kind}-${i}-name`,r.name);put(`${kind}-${i}-phone`,r.phone);});
  form.dispatchEvent(new Event('input',{bubbles:true}));if(typeof updateCreditPreview==='function')updateCreditPreview();
- const note=document.createElement('p');note.className='notice';note.innerHTML=same?`<strong>Ya había una solicitud de Crediopciones de ${esc(same.name)}.</strong> No se cambió nada de lo que ya tenía; solo se llenaron los campos vacíos con los datos de Monge (${n} ${n===1?'campo':'campos'}). Revisá y guardá.`:`<strong>Datos copiados de Monge (${n} campos).</strong> Elegí el plan, revisá la prima y completá lo que falte (fecha de nacimiento, sexo, ingresos…). Después guardá.`;
- form.prepend(note);
+ return {n,same:!!same,name:same?.name||data.name};
 }
 function fSel(label,name,value,list,opts={}){const {full=false,hint='',empty='Elegí una opción'}=opts;return `<div class="field${full?' full':''}"><label for="ff-${name}">${esc(label)}</label><select id="ff-${name}" name="${name}"><option value="">${esc(empty)}</option>${list.map(v=>`<option value="${esc(v)}"${v===value?' selected':''}>${esc(v)}</option>`).join('')}</select>${hint?`<small>${hint}</small>`:''}</div>`;}
 function flexiMunicipios(dep){return MONGE?.departamentos?.[dep]?.[1]||[];}
@@ -325,7 +338,12 @@ document.addEventListener('click',e=>{
  if(action==='flexi-new')openFlexiForm();
  else if(action==='flexi-edit')openFlexiForm(id);
  else if(action==='flexi-adenda'){const f=rec();if(f)flexiOpenAdenda(f);}
- else if(action==='flexi-to-credit'){const f=rec();if(f){if($('modal').open)$('modal').close();flexiToCredit(f);}}
+ else if(action==='flexi-to-credit'){const f=rec();if(f){if($('modal').open)$('modal').close();
+  const t=promiseToast('Copiando a Crediopciones',`${f.name||'Cliente'} · de Monge a Crediopciones`);
+  setTimeout(()=>{try{const r=flexiToCredit(f);
+   if(r.same)t.done('Datos copiados correctamente',`Ya había una solicitud de ${r.name}. Se llenaron ${r.n} ${r.n===1?'campo vacío':'campos vacíos'}; lo demás no se cambió.`);
+   else t.done('Datos copiados correctamente',`${r.n} ${r.n===1?'campo':'campos'} de ${r.name}. Elegí el plan, completá lo que falte y guardá.`);
+  }catch(err){t.fail('No se pudo copiar',err.message||'Probá otra vez.');}},650);}}
  else if(action==='flexi-copy'||action==='flexi-png'){const f=rec();if(f)flexiExportImage(f,action==='flexi-copy'?'copy':'png');}
  else if(action==='flexi-save-adenda'){const f=saveFlexiForm();if(f)flexiOpenAdenda(f);}
  else if(action==='flexi-save-copy'||action==='flexi-save-png'){const f=saveFlexiForm();if(f)flexiExportImage(f,action==='flexi-save-copy'?'copy':'png');}

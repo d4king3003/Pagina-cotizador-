@@ -229,3 +229,32 @@ td>.docs-pill{display:flex;width:max-content}
 .autobackup-banner{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px}
 @media(prefers-color-scheme:dark){.docs-pill.is-missing{background:transparent}.docs-pill.is-ok{background:transparent}}
 .backup-banner-actions{flex-wrap:wrap;max-width:100%}
+
+/* Aviso con carga (Pasar a Crediopciones) */
+.ptoast-stack{position:fixed;inset:auto 18px 18px auto;margin:0;padding:0;border:0;background:none;overflow:visible;display:flex;flex-direction:column;gap:10px;width:min(360px,calc(100vw - 32px))}
+.ptoast-stack:not(:popover-open){display:none}
+.ptoast{position:relative;overflow:hidden;display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:start;padding:14px 14px 16px;border:1px solid var(--line);border-radius:12px;background:var(--paper);color:var(--ink);box-shadow:0 14px 34px #0b1a3333;animation:ptoast-in .22s cubic-bezier(.2,.8,.2,1)}
+.ptoast.is-leaving{opacity:0;transform:translateY(6px);transition:opacity .16s,transform .16s}
+.ptoast-icon{display:grid;place-items:center;width:30px;height:30px;border-radius:8px;background:var(--soft);color:var(--primary);font-weight:700}
+.ptoast-icon svg{width:16px;height:16px}
+.ptoast.is-ok .ptoast-icon{background:#DDF1E4;color:#1F7A45}
+.ptoast.is-error .ptoast-icon{background:#F8DEDC;color:#A3201A}
+.ptoast-spin{width:15px;height:15px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%;animation:ptoast-spin .7s linear infinite}
+.ptoast-text{display:flex;flex-direction:column;gap:3px;min-width:0}
+.ptoast-text strong{font-size:13px}
+.ptoast-text span{font-size:12px;color:var(--muted);line-height:1.45}
+.ptoast-close{border:0;background:none;color:var(--muted);font-size:18px;line-height:1;cursor:pointer;padding:2px 4px;border-radius:6px}
+.ptoast-close:hover{color:var(--ink);background:var(--soft)}
+.ptoast-bar{position:absolute;left:0;bottom:0;height:3px;background:var(--primary);width:100%}
+.ptoast.is-loading .ptoast-bar{width:35%;animation:ptoast-load 1s ease-in-out infinite}
+.ptoast.is-ok .ptoast-bar{background:#2E9A5B;animation:ptoast-drain 6s linear forwards}
+.ptoast.is-error .ptoast-bar{background:#C0392B;animation:ptoast-drain 9s linear forwards}
+html[data-theme="dark"] .ptoast.is-ok .ptoast-icon{background:#1B3A2A;color:#7DD3A0}
+html[data-theme="dark"] .ptoast.is-error .ptoast-icon{background:#3D1A1A;color:#F19A92}
+@keyframes ptoast-in{from{opacity:0;transform:translateY(10px)}}
+@keyframes ptoast-spin{to{transform:rotate(360deg)}}
+@keyframes ptoast-load{0%{transform:translateX(-100%)}100%{transform:translateX(290%)}}
+@keyframes ptoast-drain{from{width:100%}to{width:0}}
+@media (prefers-reduced-motion:reduce){.ptoast,.ptoast-spin,.ptoast-bar{animation:none!important}}
+/* Documentos debajo del nombre y el DUI */
+td > .docs-pill{display:inline-flex;margin-top:6px}
