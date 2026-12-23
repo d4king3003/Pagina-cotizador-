@@ -196,3 +196,56 @@ document.addEventListener('click',e=>{
  else if(a==='client-dossier')clientDossier(id);
 });
 setTimeout(autoBackupInit,0);
+
+/* ===== Avances del crédito (Crediopciones y Monge) ===== */
+// Botón al lado del estado: abre una ventana para anotar cómo va el proceso. Al pasar el mouse se ve el último avance.
+PATHS.progress='M5 3h10l4 4v14H5zM14 3v5h5M8 12h8M8 16h5';
+const progressFormsOf=kind=>kind==='flexi'?db.flexiForms||[]:db.creditForms||[];
+const progressAgo=at=>{const d=Math.max(0,Math.round((Date.parse(today()+'T12:00:00Z')-Date.parse(localDay(at)+'T12:00:00Z'))/864e5));return d===0?'hoy':d===1?'ayer':`hace ${d} días`;};
+function progressButton(f,kind){
+ const last=(f.progress||[])[0],c=creditClientOf(f),closed=c&&['Vendido','No continuó'].includes(c.stage);
+ const idle=!closed&&(creditIdleDays(f,c)??0)>=1;
+ const tip=last?`${last.text}\n— ${progressAgo(last.at)}`:'Sin avances anotados. Tocá para escribir cómo va el proceso.';
+ return `<button type="button" class="progress-btn${last?' has-note':''}${idle?' is-due':''}" data-action="progress-open" data-kind="${kind}" data-id="${esc(f.id)}" data-tip="${esc(tip)}" aria-label="Avances del proceso de ${esc(f.name||'cliente')}">${icon('progress')}${idle?'<span class="progress-dot" aria-hidden="true"></span>':''}</button>`;
+}
+creditStatusCell=(base=>function(f,kind){
+ const html=base(f,kind),k=kind==='flexi'?'flexi':'credit';
+ if(!html.startsWith('<td class="credit-status">'))return html;
+ return html.replace('<td class="credit-status">',`<td class="credit-status"><div class="progress-line">${progressButton(f,k)}`).replace('</select>','</select></div>');
+})(creditStatusCell);
+function openProgress(kind,id){
+ const f=progressFormsOf(kind).find(x=>x.id===id);if(!f)return;
+ const c=creditClientOf(f),n=creditIdleDays(f,c),list=f.progress||[];
+ const idle=n>=1?`<p class="notice progress-warn">Lleva <strong>${n===1?'1 día':n+' días'}</strong> sin actualizar. Anotá cómo va, aunque sea un avance pequeño.</p>`:'';
+ const hist=list.length?`<h3 class="progress-h">Avances anteriores</h3><ol class="progress-list">${list.map(p=>`<li><span class="progress-when">${esc(fmtDate(localDay(p.at)))} · ${esc(progressAgo(p.at))}</span><span>${esc(p.text)}</span></li>`).join('')}</ol>`:'<p class="subtext">Todavía no hay avances anotados.</p>';
+ openModal('Avance del proceso · '+(f.name||f.dui||'cliente'),`${idle}<p class="subtext" style="margin-top:0">${kind==='flexi'?'Crédito Flexi Cuotas (Monge)':'Crédito Crediopciones'}${c?' · estado: <strong>'+esc(c.stage)+'</strong>':''}</p>
+ <div class="field full"><label for="progress-text">¿Cómo va el proceso?</label><textarea id="progress-text" rows="3" maxlength="500" placeholder="Ej.: La financiera pidió constancia de sueldo; el cliente la trae mañana."></textarea><small>Se guarda con la fecha de hoy y cuenta como actualizado.</small></div>${hist}`,
+ `<button class="btn" data-close>Cancelar</button><button class="btn btn-primary" data-action="progress-save" data-kind="${kind}" data-id="${esc(id)}">Guardar avance</button>`,520);
+ setTimeout(()=>$('progress-text')?.focus(),30);
+}
+function saveProgress(kind,id){
+ const text=String($('progress-text')?.value||'').replace(/\s+/g,' ').trim();
+ if(!text){toast('Escribí cómo va el proceso antes de guardar.',true);$('progress-text')?.focus();return;}
+ const next=clone(db),list=kind==='flexi'?next.flexiForms:next.creditForms,f=(list||[]).find(x=>x.id===id);if(!f)return;
+ const now=new Date().toISOString();
+ f.progress=[{at:now,text:text.slice(0,500)},...(f.progress||[])].slice(0,60);f.updatedAt=now;
+ const c=next.clients.find(x=>x.id===f.clientId);if(c)eventFor(c,'Avance del crédito: '+text.slice(0,300));
+ if(commit(next,'Avance guardado.'))$('modal').close();
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-action="progress-open"],[data-action="progress-save"]');if(!b)return;
+ progressTipHide();
+ if(b.dataset.action==='progress-open')openProgress(b.dataset.kind,b.dataset.id);else saveProgress(b.dataset.kind,b.dataset.id);});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)&&e.target.id==='progress-text'){e.preventDefault();document.querySelector('#modal [data-action="progress-save"]')?.click();}});
+// Tooltip propio (las tablas recortan los tooltips hechos solo con CSS).
+let progressTip=null;
+function progressTipHide(){if(progressTip)progressTip.hidden=true;}
+function progressTipShow(btn){
+ if(!progressTip){progressTip=document.createElement('div');progressTip.className='progress-tip';progressTip.setAttribute('role','tooltip');progressTip.id='progress-tip';document.body.append(progressTip);}
+ progressTip.textContent=btn.dataset.tip;progressTip.hidden=false;btn.setAttribute('aria-describedby','progress-tip');
+ const r=btn.getBoundingClientRect(),w=progressTip.offsetWidth,h=progressTip.offsetHeight;
+ let x=Math.min(Math.max(8,r.left+r.width/2-w/2),innerWidth-w-8),y=r.top-h-8;if(y<8)y=r.bottom+8;
+ progressTip.style.left=x+'px';progressTip.style.top=y+'px';
+}
+for(const [ev,fn] of [['mouseover',t=>progressTipShow(t)],['focusin',t=>progressTipShow(t)]])document.addEventListener(ev,e=>{const b=e.target.closest?.('.progress-btn');if(b)fn(b);});
+for(const ev of ['mouseout','focusout'])document.addEventListener(ev,e=>{if(e.target.closest?.('.progress-btn'))progressTipHide();});
+addEventListener('scroll',progressTipHide,true);
