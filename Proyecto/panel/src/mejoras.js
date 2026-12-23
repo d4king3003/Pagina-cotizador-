@@ -248,4 +248,4 @@ function progressTipShow(btn){
 }
 for(const [ev,fn] of [['mouseover',t=>progressTipShow(t)],['focusin',t=>progressTipShow(t)]])document.addEventListener(ev,e=>{const b=e.target.closest?.('.progress-btn');if(b)fn(b);});
 for(const ev of ['mouseout','focusout'])document.addEventListener(ev,e=>{if(e.target.closest?.('.progress-btn'))progressTipHide();});
-addEventListener('scroll',progressTipHide,true);
+window.addEventListener('scroll',progressTipHide,true);
