@@ -38,7 +38,7 @@ validateCreditForms=(base=>v=>{base(v);validateFlexiForms(v);})(validateCreditFo
 /* ---------- Panel ---------- */
 function flexiPanel(){
  const list=[...(db.flexiForms||[])].filter(creditInMonth).sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)));
- const rows=list.map(f=>{const c=flexiCalc(f);return `<tr><td><strong>${esc(f.name||'Sin nombre')}</strong><small>DUI ${esc(f.dui||'—')} · ${esc(fmtDate(String(f.updatedAt).slice(0,10)))}</small></td><td>${f.model?esc(f.model):'<span class="subtext">Sin moto</span>'}<small>${c.price?'$'+creditMoney(c.price)+' · prima $'+creditMoney(c.down||0):'Sin precio'}</small></td><td>${c.finance!==null?'$'+creditMoney(c.finance)+'<small>'+esc(f.months||'—')+' meses</small>':'—'}</td>${creditStatusCell(f,'flexi')}<td><div class="table-actions credit-pdf-actions"><button class="btn" data-action="flexi-edit" data-id="${esc(f.id)}">Editar</button>${rowMenu(`<button class="btn" data-action="client-messages" data-kind="flexi" data-id="${esc(f.id)}">Mensajes al cliente</button><button class="btn" data-action="doc-checks" data-kind="flexi" data-id="${esc(f.id)}">Consultar DUI y esquelas</button><button class="btn" data-action="flexi-adenda" data-id="${esc(f.id)}">Adenda (PDF)</button><button class="btn" data-action="flexi-copy" data-id="${esc(f.id)}">Copiar imagen del precalificador</button><button class="btn" data-action="flexi-png" data-id="${esc(f.id)}">Descargar imagen del precalificador</button><button class="btn" data-action="flexi-monge" data-id="${esc(f.id)}">Formulario de Monge</button>`)}</div></td></tr>`;}).join('');
+ const rows=list.map(f=>{const c=flexiCalc(f);return `<tr><td><strong>${esc(f.name||'Sin nombre')}</strong><small>DUI ${esc(f.dui||'—')} · ${esc(fmtDate(String(f.updatedAt).slice(0,10)))}</small></td><td>${f.model?esc(f.model):'<span class="subtext">Sin moto</span>'}<small>${c.price?'$'+creditMoney(c.price)+' · prima $'+creditMoney(c.down||0):'Sin precio'}</small></td><td>${c.finance!==null?'$'+creditMoney(c.finance)+'<small>'+esc(f.months||'—')+' meses</small>':'—'}</td>${creditStatusCell(f,'flexi')}<td><div class="table-actions credit-pdf-actions"><button class="btn" data-action="flexi-edit" data-id="${esc(f.id)}">Editar</button>${rowMenu(`<button class="btn" data-action="client-messages" data-kind="flexi" data-id="${esc(f.id)}">Mensajes al cliente</button><button class="btn" data-action="doc-checks" data-kind="flexi" data-id="${esc(f.id)}">Consultar DUI y esquelas</button><button class="btn" data-action="flexi-to-credit" data-id="${esc(f.id)}">Pasar a Crediopciones</button><button class="btn" data-action="flexi-adenda" data-id="${esc(f.id)}">Adenda (PDF)</button><button class="btn" data-action="flexi-copy" data-id="${esc(f.id)}">Copiar imagen del precalificador</button><button class="btn" data-action="flexi-png" data-id="${esc(f.id)}">Descargar imagen del precalificador</button><button class="btn" data-action="flexi-monge" data-id="${esc(f.id)}">Formulario de Monge</button>`)}</div></td></tr>`;}).join('');
  return `<section class="card credit-panel flexi-panel" aria-labelledby="flexi-panel-title"><div class="card-head"><div><h2 id="flexi-panel-title">Ingresar crédito · Flexi Cuotas</h2><p class="subtext">Monge · Adenda, precalificador y formulario de Monge.</p></div><button class="btn btn-primary" data-action="flexi-new">+ Crédito Flexi Cuotas</button></div>${list.length?`<div class="table-wrap"><table><thead><tr><th>Cliente</th><th>Moto</th><th>A financiar</th><th>Estado</th><th><span class="sr-only">Documentos y acciones</span></th></tr></thead><tbody>${rows}</tbody></table></div>`:`${creditMonth&&(db.flexiForms||[]).length?`<div class="empty compact">${icon('document')}<h3>No hay créditos Flexi Cuotas en ${esc(monthLabel(creditMonth))}</h3><p>Cambiá el mes arriba o tocá «Todos los meses».</p></div>`:`<div class="empty compact">${icon('document')}<h3>Todavía no hay créditos Flexi Cuotas</h3><p>Pegá el DUI del cliente, poné la moto, el precio y la prima, y listo.</p></div>`}`}</section>`;
 }
 renderRequests=(base=>function(){base();const view=$('view-financieras'),credit=view.querySelector('.credit-panel:not(.delivery-panel)');if(credit)credit.insertAdjacentHTML('afterend',flexiPanel());else view.insertAdjacentHTML('beforeend',flexiPanel());})(renderRequests);
@@ -50,6 +50,31 @@ function flexiFromCredit(c){
  (c.famRefs||[]).slice(0,2).forEach((r,i)=>{refs[i]={name:r.name||'',rel:'',phone:r.phone||''};});
  (c.friendRefs||[]).slice(0,2).forEach((r,i)=>{refs[2+i]={name:r.name||'',rel:r.name?'Amigo':'',phone:r.phone||''};});
  return {creditId:c.id,name:c.name||'',dui:c.dui||'',model:c.model||'',year:String(c.year||''),price:c.price??null,down:c.down??null,months:c.months?String(c.months):'',phone:c.phone||'',address:c.address||'',company:c.company||'',refs};
+}
+// Monge → Crediopciones: los datos del crédito Flexi Cuotas pasan al formulario de Crediopciones.
+const FLEXI_FAMILY=['Padres','Hermano/a','Abuelo/a','Tío/a','Primo/a','Sobrino/a','Nieto/a','Cónyuge','Cuñado/a'];
+function creditFromFlexi(f){
+ const refs=(f.refs||[]).filter(r=>r.name),fam=refs.filter(r=>FLEXI_FAMILY.includes(r.rel)),friend=refs.filter(r=>!FLEXI_FAMILY.includes(r.rel));
+ // Si faltan familiares o conocidos, se completa con los que sobran del otro grupo.
+ while(fam.length<2&&friend.length>2)fam.push(friend.pop());
+ while(friend.length<2&&fam.length>2)friend.push(fam.pop());
+ const addr=[f.colonia,f.address,f.municipio,f.departamento].map(v=>String(v||'').trim()).filter(Boolean);
+ return {clientId:f.clientId||'',name:f.name||'',dui:f.dui||'',phone:f.phone||'',model:f.model||'',year:f.year||'',price:f.price,down:f.down,months:f.months,
+  address:[...new Set(addr)].join(', ').toUpperCase(),company:f.company||'',position:String(f.cargo||'').toUpperCase(),workPhone:f.phoneWork||'',fam:fam.slice(0,2),friend:friend.slice(0,2)};
+}
+function flexiToCredit(f){
+ const data=creditFromFlexi(f),same=(db.creditForms||[]).find(c=>data.dui&&c.dui===data.dui);
+ openCreditForm(same?.id||'',same?'':data.clientId);
+ const form=$('credit-form');if(!form)return;
+ let n=0;
+ const put=(k,v)=>{const el=form.elements[k];if(!el||v===null||v===undefined||v==='')return;if(String(el.value).trim()&&k!=='clientId')return;
+  if(el.tagName==='SELECT'&&![...el.options].some(o=>o.value===String(v)))return;el.value=v;n++;};
+ for(const k of ['clientId','name','dui','phone','model','year','price','down','address','company','position','workPhone'])put(k,data[k]);
+ if(data.months&&[...form.months.options].some(o=>o.value===String(data.months))&&!same)form.months.value=String(data.months);
+ for(const [kind,list] of [['fam',data.fam],['friend',data.friend]])list.forEach((r,i)=>{put(`${kind}-${i}-name`,r.name);put(`${kind}-${i}-phone`,r.phone);});
+ form.dispatchEvent(new Event('input',{bubbles:true}));if(typeof updateCreditPreview==='function')updateCreditPreview();
+ const note=document.createElement('p');note.className='notice';note.innerHTML=same?`<strong>Ya había un crédito de Crediopciones con este DUI.</strong> Se completaron los campos vacíos con los datos de Monge (${n}). Revisá y guardá.`:`<strong>Datos copiados de Monge (${n} campos).</strong> Elegí el plan, revisá la prima y completá lo que falte (fecha de nacimiento, sexo, ingresos…). Después guardá.`;
+ form.prepend(note);
 }
 function fSel(label,name,value,list,opts={}){const {full=false,hint='',empty='Elegí una opción'}=opts;return `<div class="field${full?' full':''}"><label for="ff-${name}">${esc(label)}</label><select id="ff-${name}" name="${name}"><option value="">${esc(empty)}</option>${list.map(v=>`<option value="${esc(v)}"${v===value?' selected':''}>${esc(v)}</option>`).join('')}</select>${hint?`<small>${hint}</small>`:''}</div>`;}
 function flexiMunicipios(dep){return MONGE?.departamentos?.[dep]?.[1]||[];}
@@ -299,6 +324,7 @@ document.addEventListener('click',e=>{
  if(action==='flexi-new')openFlexiForm();
  else if(action==='flexi-edit')openFlexiForm(id);
  else if(action==='flexi-adenda'){const f=rec();if(f)flexiOpenAdenda(f);}
+ else if(action==='flexi-to-credit'){const f=rec();if(f){if($('modal').open)$('modal').close();flexiToCredit(f);}}
  else if(action==='flexi-copy'||action==='flexi-png'){const f=rec();if(f)flexiExportImage(f,action==='flexi-copy'?'copy':'png');}
  else if(action==='flexi-save-adenda'){const f=saveFlexiForm();if(f)flexiOpenAdenda(f);}
  else if(action==='flexi-save-copy'||action==='flexi-save-png'){const f=saveFlexiForm();if(f)flexiExportImage(f,action==='flexi-save-copy'?'copy':'png');}
