@@ -87805,17 +87805,18 @@ function creditFromFlexi(f){
   address:[...new Set(addr)].join(', ').toUpperCase(),company:f.company||'',position:String(f.cargo||'').toUpperCase(),workPhone:f.phoneWork||'',fam:fam.slice(0,2),friend:friend.slice(0,2)};
 }
 function flexiToCredit(f){
- const data=creditFromFlexi(f),same=(db.creditForms||[]).find(c=>data.dui&&c.dui===data.dui);
+ const data=creditFromFlexi(f),nm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().replace(/\s+/g,' ').trim(),list=db.creditForms||[],
+  same=list.find(c=>data.dui&&c.dui===data.dui)||list.find(c=>nm(data.name)&&nm(c.name)===nm(data.name));
  openCreditForm(same?.id||'',same?'':data.clientId);
  const form=$('credit-form');if(!form)return;
  let n=0;
  const put=(k,v)=>{const el=form.elements[k];if(!el||v===null||v===undefined||v==='')return;if(String(el.value).trim()&&k!=='clientId')return;
-  if(el.tagName==='SELECT'&&![...el.options].some(o=>o.value===String(v)))return;el.value=v;n++;};
+  if(el.tagName==='SELECT'&&![...el.options].some(o=>o.value===String(v)))return;el.value=v;if(k!=='clientId')n++;};
  for(const k of ['clientId','name','dui','phone','model','year','price','down','address','company','position','workPhone'])put(k,data[k]);
  if(data.months&&[...form.months.options].some(o=>o.value===String(data.months))&&!same)form.months.value=String(data.months);
  for(const [kind,list] of [['fam',data.fam],['friend',data.friend]])list.forEach((r,i)=>{put(`${kind}-${i}-name`,r.name);put(`${kind}-${i}-phone`,r.phone);});
  form.dispatchEvent(new Event('input',{bubbles:true}));if(typeof updateCreditPreview==='function')updateCreditPreview();
- const note=document.createElement('p');note.className='notice';note.innerHTML=same?`<strong>Ya había un crédito de Crediopciones con este DUI.</strong> Se completaron los campos vacíos con los datos de Monge (${n}). Revisá y guardá.`:`<strong>Datos copiados de Monge (${n} campos).</strong> Elegí el plan, revisá la prima y completá lo que falte (fecha de nacimiento, sexo, ingresos…). Después guardá.`;
+ const note=document.createElement('p');note.className='notice';note.innerHTML=same?`<strong>Ya había una solicitud de Crediopciones de ${esc(same.name)}.</strong> No se cambió nada de lo que ya tenía; solo se llenaron los campos vacíos con los datos de Monge (${n} ${n===1?'campo':'campos'}). Revisá y guardá.`:`<strong>Datos copiados de Monge (${n} campos).</strong> Elegí el plan, revisá la prima y completá lo que falte (fecha de nacimiento, sexo, ingresos…). Después guardá.`;
  form.prepend(note);
 }
 function fSel(label,name,value,list,opts={}){const {full=false,hint='',empty='Elegí una opción'}=opts;return `<div class="field${full?' full':''}"><label for="ff-${name}">${esc(label)}</label><select id="ff-${name}" name="${name}"><option value="">${esc(empty)}</option>${list.map(v=>`<option value="${esc(v)}"${v===value?' selected':''}>${esc(v)}</option>`).join('')}</select>${hint?`<small>${hint}</small>`:''}</div>`;}
