@@ -205,13 +205,15 @@ const progressAgo=at=>{const d=Math.max(0,Math.round((Date.parse(today()+'T12:00
 function progressButton(f,kind){
  const last=(f.progress||[])[0],c=creditClientOf(f),closed=c&&['Vendido','No continuó'].includes(c.stage);
  const idle=!closed&&(creditIdleDays(f,c)??0)>=1;
- const tip=last?`${last.text}\n— ${progressAgo(last.at)}`:'Sin avances anotados. Tocá para escribir cómo va el proceso.';
+ const tip=(last?`${last.text}\n— ${progressAgo(last.at)}`:'Sin avances anotados. Tocá para escribir cómo va el proceso.')+(f.nextStep?`\n\nPróximo paso: ${fmtDate(f.nextStep.date)} · ${f.nextStep.text}`:'');
  return `<button type="button" class="progress-btn${last?' has-note':''}${idle?' is-due':''}" data-action="progress-open" data-kind="${kind}" data-id="${esc(f.id)}" data-tip="${esc(tip)}" aria-label="Avances del proceso de ${esc(f.name||'cliente')}">${icon('progress')}${idle?'<span class="progress-dot" aria-hidden="true"></span>':''}</button>`;
 }
 creditStatusCell=(base=>function(f,kind){
  const html=base(f,kind),k=kind==='flexi'?'flexi':'credit';
  if(!html.startsWith('<td class="credit-status">'))return html;
- return html.replace('<td class="credit-status">',`<td class="credit-status"><div class="progress-line">${progressButton(f,k)}`).replace('</select>','</select></div>');
+ const st=f.nextStep&&!creditClosed(f)?nextStepWhen(f.nextStep.date):null;
+ const line=st?`<small class="credit-next is-${st.tone}">${icon('clock')}${esc(st.label)} · ${esc(f.nextStep.text)}</small>`:'';
+ return html.replace('<td class="credit-status">',`<td class="credit-status"><div class="progress-line">${progressButton(f,k)}`).replace('</select>','</select></div>').replace(/<\/td>$/,line+'</td>');
 })(creditStatusCell);
 function openProgress(kind,id){
  const f=progressFormsOf(kind).find(x=>x.id===id);if(!f)return;
@@ -219,18 +221,27 @@ function openProgress(kind,id){
  const idle=n>=1?`<p class="notice progress-warn">Lleva <strong>${n===1?'1 día':n+' días'}</strong> sin actualizar. Anotá cómo va, aunque sea un avance pequeño.</p>`:'';
  const hist=list.length?`<h3 class="progress-h">Avances anteriores</h3><ol class="progress-list">${list.map(p=>`<li><span class="progress-when">${esc(fmtDate(localDay(p.at)))} · ${esc(progressAgo(p.at))}</span><span>${esc(p.text)}</span></li>`).join('')}</ol>`:'<p class="subtext">Todavía no hay avances anotados.</p>';
  openModal('Avance del proceso · '+(f.name||f.dui||'cliente'),`${idle}<p class="subtext" style="margin-top:0">${kind==='flexi'?'Crédito Flexi Cuotas (Monge)':'Crédito Crediopciones'}${c?' · estado: <strong>'+esc(c.stage)+'</strong>':''}</p>
- <div class="field full"><label for="progress-text">¿Cómo va el proceso?</label><textarea id="progress-text" rows="3" maxlength="500" placeholder="Ej.: La financiera pidió constancia de sueldo; el cliente la trae mañana."></textarea><small>Se guarda con la fecha de hoy y cuenta como actualizado.</small></div>${hist}`,
- `<button class="btn" data-close>Cancelar</button><button class="btn btn-primary" data-action="progress-save" data-kind="${kind}" data-id="${esc(id)}">Guardar avance</button>`,520);
+ <div class="field full"><label for="progress-text">¿Cómo va el proceso?</label><textarea id="progress-text" rows="3" maxlength="500" placeholder="Ej.: La financiera pidió constancia de sueldo; el cliente la trae mañana."></textarea><small>Se guarda con la fecha de hoy y cuenta como actualizado.</small></div>
+ <div class="form-grid progress-next"><div class="field"><label for="progress-next-date">Próximo paso · fecha</label><input type="date" id="progress-next-date" value="${esc(f.nextStep?.date||'')}" min="${today()}"></div><div class="field"><label for="progress-next-text">¿Qué hay que hacer ese día?</label><input id="progress-next-text" maxlength="200" value="${esc(f.nextStep?.text||'')}" placeholder="Ej.: Llamar para ver si ya tiene la constancia"></div></div>
+ <p class="subtext progress-next-note">Ese día te aparece en el Resumen. Dejá la fecha vacía si no hay próximo paso.</p>${hist}`,
+ `<button class="btn" data-close>Cancelar</button><button class="btn btn-primary" data-action="progress-save" data-kind="${kind}" data-id="${esc(id)}">Guardar</button>`,560);
  setTimeout(()=>$('progress-text')?.focus(),30);
 }
 function saveProgress(kind,id){
  const text=String($('progress-text')?.value||'').replace(/\s+/g,' ').trim();
- if(!text){toast('Escribí cómo va el proceso antes de guardar.',true);$('progress-text')?.focus();return;}
+ const date=String($('progress-next-date')?.value||''),what=String($('progress-next-text')?.value||'').replace(/\s+/g,' ').trim();
  const next=clone(db),list=kind==='flexi'?next.flexiForms:next.creditForms,f=(list||[]).find(x=>x.id===id);if(!f)return;
+ const step=date?{date,text:(what||'Dar seguimiento').slice(0,200)}:null,stepChanged=JSON.stringify(step)!==JSON.stringify(f.nextStep||null);
+ if(date&&!/^\d{4}-\d{2}-\d{2}$/.test(date)){toast('Revisá la fecha del próximo paso.',true);return;}
+ if(!text&&!stepChanged){toast('Escribí cómo va el proceso o poné un próximo paso.',true);$('progress-text')?.focus();return;}
  const now=new Date().toISOString();
- f.progress=[{at:now,text:text.slice(0,500)},...(f.progress||[])].slice(0,60);f.updatedAt=now;
- const c=next.clients.find(x=>x.id===f.clientId);if(c)eventFor(c,'Avance del crédito: '+text.slice(0,300));
- if(commit(next,'Avance guardado.'))$('modal').close();
+ if(text)f.progress=[{at:now,text:text.slice(0,500)},...(f.progress||[])].slice(0,60);
+ if(step)f.nextStep=step;else delete f.nextStep;
+ f.updatedAt=now;
+ const c=next.clients.find(x=>x.id===f.clientId);
+ if(c&&text)eventFor(c,'Avance del crédito: '+text.slice(0,300));
+ if(c&&step&&stepChanged)eventFor(c,`Próximo paso del crédito (${fmtDate(step.date)}): ${step.text}`);
+ if(commit(next,text?'Avance guardado.':'Próximo paso guardado.'))$('modal').close();
 }
 document.addEventListener('click',e=>{const b=e.target.closest('[data-action="progress-open"],[data-action="progress-save"]');if(!b)return;
  progressTipHide();
@@ -249,3 +260,162 @@ function progressTipShow(btn){
 for(const [ev,fn] of [['mouseover',t=>progressTipShow(t)],['focusin',t=>progressTipShow(t)]])document.addEventListener(ev,e=>{const b=e.target.closest?.('.progress-btn');if(b)fn(b);});
 for(const ev of ['mouseout','focusout'])document.addEventListener(ev,e=>{if(e.target.closest?.('.progress-btn'))progressTipHide();});
 window.addEventListener('scroll',progressTipHide,true);
+
+/* ===== Mejoras de Créditos: próximo paso, filtros, pedir documentos, plan B y entrega ===== */
+const creditClosed=f=>{const c=creditClientOf(f);return !!c&&['Vendido','No continuó'].includes(c.stage);};
+function nextStepWhen(date){
+ const d=Math.round((Date.parse(date+'T12:00:00Z')-Date.parse(today()+'T12:00:00Z'))/864e5);
+ if(d<0)return {days:d,tone:'late',label:d===-1?'Era ayer':`Venció hace ${-d} días`};
+ if(d===0)return {days:d,tone:'today',label:'Hoy'};
+ if(d===1)return {days:d,tone:'soon',label:'Mañana'};
+ return {days:d,tone:'later',label:fmtDate(date)};
+}
+// 1) Tarjeta en el Resumen con los próximos pasos (vencidos, hoy y los próximos 3 días)
+function nextStepsCard(){
+ const all=[...(db.creditForms||[]).map(f=>({f,kind:'credit'})),...(db.flexiForms||[]).map(f=>({f,kind:'flexi'}))]
+  .filter(({f})=>f.nextStep?.date&&!creditClosed(f)).map(x=>({...x,w:nextStepWhen(x.f.nextStep.date)})).filter(x=>x.w.days<=3).sort((a,b)=>a.w.days-b.w.days);
+ if(!all.length)return '';
+ const rows=all.map(({f,kind,w})=>`<div class="task next-row is-${w.tone}"><span class="next-when">${esc(w.label)}</span><div class="task-main"><span class="task-name">${esc(f.name||f.dui||'Cliente')}</span><span class="task-detail">${esc(f.nextStep.text)} · ${kind==='flexi'?'Monge':'Crediopciones'}</span></div><div class="next-actions"><button class="btn btn-small" data-action="progress-open" data-kind="${kind}" data-id="${esc(f.id)}">Anotar</button><button class="btn btn-small btn-primary" data-action="next-done" data-kind="${kind}" data-id="${esc(f.id)}">Hecho</button></div></div>`).join('');
+ const late=all.filter(x=>x.w.days<0).length;
+ return `<div class="card next-card"><div class="card-head"><h2>Seguimiento de créditos</h2><span class="subtext">${late?`${late} ${late===1?'vencido':'vencidos'} · `:''}${all.length} ${all.length===1?'pendiente':'pendientes'}</span></div><div class="task-list">${rows}</div></div>`;
+}
+function nextStepDone(kind,id){
+ const next=clone(db),list=kind==='flexi'?next.flexiForms:next.creditForms,f=(list||[]).find(x=>x.id===id);if(!f?.nextStep)return;
+ const now=new Date().toISOString(),txt='Hecho: '+f.nextStep.text;
+ f.progress=[{at:now,text:txt},...(f.progress||[])].slice(0,60);delete f.nextStep;f.updatedAt=now;
+ const c=next.clients.find(x=>x.id===f.clientId);if(c)eventFor(c,'Crédito · '+txt);
+ commit(next,'Listo. ¿Hay otro paso? Anotalo con el botón de avances.');
+}
+renderHome=(base=>function(){
+ base();
+ const html=nextStepsCard();if(!html)return;
+ const first=document.querySelector('#view-resumen .dashboard-grid>div:first-child');if(!first)return;
+ first.insertAdjacentHTML('afterbegin',html);
+})(renderHome);
+
+// 2) Filtros rápidos y buscador para las listas de Crediopciones y Monge
+const CREDIT_FILTERS=[['all','Todos'],['idle','Sin actualizar'],['docs','Faltan documentos'],['approved','Aprobados sin vender'],['next','Con próximo paso'],['closed','Cerrados']];
+let creditFilter='all',creditSearch='';
+const creditNorm=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+function creditRowMatches(f,kind){
+ const c=creditClientOf(f),closed=creditClosed(f);
+ if(creditSearch){const q=creditNorm(creditSearch),qd=creditSearch.replace(/\D/g,'');
+  const hay=creditNorm([f.name,f.model,f.phone].join(' ')).includes(q)||(qd.length>=3&&(String(f.dui||'').replace(/\D/g,'').includes(qd)||String(f.phone||'').replace(/\D/g,'').includes(qd)));
+  if(!hay)return false;}
+ if(creditFilter==='idle')return !closed&&(creditIdleDays(f,c)??0)>=1;
+ if(creditFilter==='docs'){const {got,total}=docsCount(f,kind);return !closed&&got<total;}
+ if(creditFilter==='approved')return c?.stage==='Aprobado'||c?.stage==='Preaprobado';
+ if(creditFilter==='next')return !!f.nextStep&&!closed;
+ if(creditFilter==='closed')return closed;
+ return true;
+}
+function creditFilterCounts(){
+ const all=[...(db.creditForms||[]).filter(creditInMonth).map(f=>[f,'credit']),...(db.flexiForms||[]).filter(f=>typeof creditInMonth!=='function'||creditInMonth(f)).map(f=>[f,'flexi'])];
+ const keep=[creditFilter,creditSearch],out={};
+ creditSearch='';for(const [k] of CREDIT_FILTERS){creditFilter=k;out[k]=all.filter(([f,kind])=>creditRowMatches(f,kind)).length;}
+ [creditFilter,creditSearch]=keep;return out;
+}
+function creditFilterBar(){
+ const n=creditFilterCounts();
+ return `<div class="credit-filter-bar" role="group" aria-label="Filtrar créditos"><div class="credit-chips">${CREDIT_FILTERS.map(([k,l])=>`<button type="button" class="credit-chip${creditFilter===k?' is-on':''}" data-action="credit-filter" data-filter="${k}" aria-pressed="${creditFilter===k}">${esc(l)}<span>${n[k]}</span></button>`).join('')}</div><label class="credit-search">${icon('search')}<input type="search" id="credit-search" placeholder="Buscar por nombre, DUI o teléfono" value="${esc(creditSearch)}" aria-label="Buscar crédito"></label></div>`;
+}
+function applyCreditFilter(){
+ for(const [sel,kind,forms] of [['.credit-panel:not(.flexi-panel):not(.delivery-panel)','credit',db.creditForms||[]],['.flexi-panel','flexi',db.flexiForms||[]]]){
+  const panel=document.querySelector('#view-financieras '+sel);if(!panel)continue;
+  const tbody=panel.querySelector('tbody');if(!tbody)continue;let shown=0,total=0;
+  for(const tr of tbody.querySelectorAll('tr:not(.credit-filter-empty)')){
+   const id=tr.querySelector('.docs-pill')?.dataset.id,f=forms.find(x=>x.id===id);if(!f)continue;total++;
+   const ok=creditRowMatches(f,kind);tr.hidden=!ok;if(ok)shown++;
+  }
+  tbody.querySelector('.credit-filter-empty')?.remove();
+  if(total&&!shown)tbody.insertAdjacentHTML('beforeend',`<tr class="credit-filter-empty"><td colspan="9"><span class="subtext">Ningún crédito ${kind==='flexi'?'de Monge':'de Crediopciones'} con este filtro.</span></td></tr>`);
+ }
+}
+renderRequests=(base=>function(){
+ base();
+ const bar=document.querySelector('#view-financieras .credit-month-bar');
+ if(bar)bar.insertAdjacentHTML('afterend',creditFilterBar());
+ applyCreditFilter();
+})(renderRequests);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-action="credit-filter"],[data-action="next-done"]');if(!b)return;
+ if(b.dataset.action==='next-done')return nextStepDone(b.dataset.kind,b.dataset.id);
+ creditFilter=b.dataset.filter;document.querySelectorAll('.credit-chip').forEach(x=>{const on=x.dataset.filter===creditFilter;x.classList.toggle('is-on',on);x.setAttribute('aria-pressed',on);});applyCreditFilter();});
+document.addEventListener('input',e=>{if(e.target.id==='credit-search'){creditSearch=e.target.value.trim();applyCreditFilter();}});
+
+// 3) Pedir por WhatsApp los documentos que faltan
+function docsMissing(f,kind){const have=new Set(f.docsChecked||[]);return DOC_LISTS[kind].filter(d=>!have.has(d));}
+function docsWhatsAppText(f,kind,missing){
+ const first=String(f.name||'').trim().split(/\s+/)[0]||'';const nice=first.charAt(0).toUpperCase()+first.slice(1).toLowerCase();
+ return `Hola ${nice}, te saluda ${db.settings.advisor||''} de ${db.settings.agency||'TVS'}. Para seguir con tu crédito ${kind==='flexi'?'con Monge':'con Crediopciones'} me falta:\n${missing.map(d=>'• '+d).join('\n')}\nMe los podés mandar por aquí en foto. ¡Gracias!`;
+}
+function docsAskWhatsApp(kind,id){
+ const f=docsFormsOf(kind).find(x=>x.id===id);if(!f)return;
+ // Lo que está marcado en la ventana (aunque no se haya guardado todavía)
+ const boxes=[...document.querySelectorAll('#modal input[name="doc"]')];
+ const missing=boxes.length?boxes.filter(b=>!b.checked).map(b=>b.value):docsMissing(f,kind);
+ if(!missing.length){toast('No falta ningún documento.');return;}
+ const c=creditClientOf(f)||{name:f.name,phone:f.phone};
+ openWhatsApp({...c,phone:c.phone||f.phone},docsWhatsAppText(f,kind,missing));
+ const cl=f.clientId&&db.clients.find(x=>x.id===f.clientId);
+ if(cl){const next=clone(db),nc=next.clients.find(x=>x.id===cl.id);eventFor(nc,`Se pidieron por WhatsApp ${missing.length} ${missing.length===1?'documento':'documentos'}: ${missing.join(', ')}.`);commit(next,'Pedido de documentos registrado.');}
+}
+openDocsCheck=(base=>function(kind,id){
+ base(kind,id);
+ const foot=document.querySelector('#modal .modal-actions')||document.querySelector('#modal [data-action="docs-save"]')?.parentElement;
+ if(foot)foot.insertAdjacentHTML('afterbegin',`<button class="btn btn-whatsapp docs-ask" data-action="docs-ask" data-kind="${kind}" data-id="${esc(id)}">Pedir lo que falta por WhatsApp</button>`);
+})(openDocsCheck);
+document.addEventListener('click',e=>{const b=e.target.closest('[data-action="docs-ask"]');if(b)docsAskWhatsApp(b.dataset.kind,b.dataset.id);});
+
+// 6) Plan B: si Crediopciones no continuó, ofrecer pasarlo a Monge.  7) Si se vendió, ofrecer crear la entrega.
+function creditToFlexi(c){
+ const nm=creditNorm,list=db.flexiForms||[];
+ const same=list.find(x=>c.dui&&x.dui===c.dui)||list.find(x=>nm(x.name)&&nm(x.name)===nm(c.name));
+ openFlexiForm(same?.id||'');
+ const form=$('flexi-form');if(!form)throw Error('No se pudo abrir el crédito de Monge.');
+ const data=flexiFromCredit(c);let n=0;
+ for(const [k,v] of Object.entries(data)){if(k==='refs'||k==='creditId'||v===null||v===undefined||v==='')continue;const el=form.elements[k];if(el&&!String(el.value).trim()){el.value=v;n++;}}
+ if(form.elements.creditId&&!form.elements.creditId.value&&[...form.elements.creditId.options].some(o=>o.value===c.id))form.elements.creditId.value=c.id;
+ data.refs.forEach((r,i)=>{for(const k of ['name','rel','phone']){const el=form.elements[`ref-${i}-${k}`];if(el&&r[k]&&!el.value){el.value=r[k];n++;}}});
+ form.dispatchEvent(new Event('input',{bubbles:true}));
+ return {n,same:!!same,name:same?.name||c.name};
+}
+function deliveryFor(f){return (db.deliveryForms||[]).find(d=>(d.creditId&&d.creditId===f.id)||(f.dui&&d.dui===f.dui));}
+function openDeliveryFromFlexi(f){
+ openDeliveryForm('');
+ const form=$('delivery-form');if(!form)throw Error('No se pudo abrir la entrega.');
+ const c=flexiCalc(f),set=(k,v)=>{const el=form.elements[k];if(el&&v!==null&&v!==undefined&&v!==''&&!String(el.value).trim())el.value=v;};
+ const sale=form.querySelector('input[name="saleType"][value="credito"]');if(sale){sale.checked=true;sale.dispatchEvent(new Event('change',{bubbles:true}));}
+ const sel=form.elements.creditId;
+ if(sel&&f.clientId){if(![...sel.options].some(o=>o.value==='client:'+f.clientId))sel.insertAdjacentHTML('beforeend',`<option value="client:${esc(f.clientId)}">${esc(f.name)} · Monge</option>`);sel.value='client:'+f.clientId;}
+ set('name',f.name);set('dui',f.dui);set('model',f.model);set('year',f.year);set('price',c.price);
+ set('prima',c.down!==null?'$'+creditMoney(c.down):'');set('plan','FLEXI CUOTAS · MONGE');set('months',f.months);set('balance',c.finance!==null?'$'+creditMoney(c.finance):'');set('occupation',String(f.cargo||'').toUpperCase());
+ form.dispatchEvent(new Event('input',{bubbles:true}));
+}
+function stageOffer(kind,f,stage){
+ if(stage==='No continuó'&&kind==='credit'){
+  openModal('¿Intentarlo con Monge?',`<p>Crediopciones no continuó con <strong>${esc(f.name)}</strong>.</p><p>¿Querés pasarlo a <strong>Flexi Cuotas (Monge)</strong>? Se copian nombre, DUI, celular, moto, precio, prima, dirección, trabajo y referencias.</p>`,
+   `<button class="btn" data-close>No, gracias</button><button class="btn btn-primary" data-action="offer-flexi" data-id="${esc(f.id)}">Pasar a Monge</button>`,460);
+ }else if(stage==='Vendido'&&!deliveryFor(f)){
+  openModal('¡Venta cerrada! 🎉',`<p><strong>${esc(f.name)}</strong> quedó como Vendido.</p><p>¿Querés crear ahora la <strong>Entrega de la moto</strong>? Se llenan el nombre, el DUI, la moto${kind==='credit'?', el plan, la prima y la cuota':', la prima y el plazo'}. Solo te falta color, motor, chasis y póliza.</p>`,
+   `<button class="btn" data-close>Después</button><button class="btn btn-primary" data-action="offer-delivery" data-kind="${kind}" data-id="${esc(f.id)}">Crear entrega</button>`,460);
+ }
+}
+document.addEventListener('change',e=>{
+ const el=e.target;if(!el?.matches?.('select.inline-select[data-lead-field=stage]'))return;
+ const tr=el.closest('tr'),pill=tr?.querySelector('.docs-pill');if(!pill||!el.closest('.credit-panel'))return;
+ const kind=pill.dataset.kind,f=docsFormsOf(kind).find(x=>x.id===pill.dataset.id),stage=el.value;if(!f)return;
+ setTimeout(()=>{const c=creditClientOf(f);if(c?.stage===stage)stageOffer(kind,f,stage);},60);
+});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-action="offer-flexi"],[data-action="offer-delivery"],[data-action="credit-to-flexi"]');if(!b)return;
+ if($('modal').open)$('modal').close();
+ if(b.dataset.action==='offer-delivery'){
+  const kind=b.dataset.kind,f=docsFormsOf(kind).find(x=>x.id===b.dataset.id);if(!f)return;
+  try{if(kind==='credit')openDeliveryForm('',f.id);else openDeliveryFromFlexi(f);toast('Entrega lista: completá color, motor, chasis y póliza.');}catch(err){toast(err.message,true);}
+  return;
+ }
+ const f=(db.creditForms||[]).find(x=>x.id===b.dataset.id);if(!f)return;
+ const t=promiseToast('Copiando a Monge',`${f.name||'Cliente'} · de Crediopciones a Flexi Cuotas`);
+ setTimeout(()=>{try{const r=creditToFlexi(f);
+  t.done('Datos copiados correctamente',r.same?`Ya había un crédito de Monge de ${r.name}. Se llenaron ${r.n} ${r.n===1?'campo vacío':'campos vacíos'}; lo demás no se cambió.`:`${r.n} ${r.n===1?'campo':'campos'} de ${r.name}. Completá lo que pide Monge y guardá.`);
+ }catch(err){t.fail('No se pudo copiar',err.message||'Probá otra vez.');}},650);
+});

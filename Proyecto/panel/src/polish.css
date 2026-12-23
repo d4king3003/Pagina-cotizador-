@@ -276,3 +276,37 @@ html[data-theme="dark"] .progress-tip{background:#ECE6DC;color:#13213D}
 .progress-list li{display:flex;flex-direction:column;gap:3px;padding:9px 11px;border:1px solid var(--line);border-radius:9px;background:var(--paper);font-size:13px}
 .progress-when{font-size:11px;color:var(--muted)}
 #progress-text{width:100%;resize:vertical}
+
+/* Próximo paso */
+.progress-next{margin-top:12px}
+.progress-next-note{margin:6px 0 0}
+.credit-next{display:flex;align-items:center;gap:4px;margin-top:4px;font-size:11px;color:var(--muted);max-width:230px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.credit-next svg{width:12px;height:12px;flex:none;fill:none;stroke:currentColor;stroke-width:2}
+.credit-next.is-late{color:#B4232C;font-weight:600}
+.credit-next.is-today{color:#A66300;font-weight:600}
+.next-card .next-row{align-items:center}
+.next-when{flex:none;min-width:86px;font-size:11px;font-weight:700;color:var(--muted)}
+.next-row.is-late .next-when{color:#B4232C}
+.next-row.is-today .next-when{color:#A66300}
+.next-actions{display:flex;gap:6px;flex:none}
+html[data-theme="dark"] .credit-next.is-late,html[data-theme="dark"] .next-row.is-late .next-when{color:#F19A92}
+html[data-theme="dark"] .credit-next.is-today,html[data-theme="dark"] .next-row.is-today .next-when{color:#F0C06A}
+@media(max-width:640px){.next-card .next-row{flex-wrap:wrap}.next-actions{width:100%;justify-content:flex-end}}
+/* Filtros de créditos */
+.credit-filter-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin:0 0 14px}
+.credit-chips{display:flex;flex-wrap:wrap;gap:6px}
+.credit-chip{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:5px 11px;border:1px solid var(--line);border-radius:999px;background:var(--paper);color:var(--ink);font:inherit;font-size:12px;font-weight:500;cursor:pointer}
+.credit-chip span{min-width:18px;padding:1px 6px;border-radius:999px;background:var(--soft);color:var(--muted);font-size:11px;text-align:center}
+.credit-chip:hover{background:var(--soft)}
+.credit-chip.is-on{background:var(--primary);border-color:var(--primary);color:#fff}
+.credit-chip.is-on span{background:#ffffff2e;color:#fff}
+html[data-theme="dark"] .credit-chip.is-on{color:#0E1F47}
+html[data-theme="dark"] .credit-chip.is-on span{background:#0e1f472e;color:#0E1F47}
+.credit-search{display:flex;align-items:center;gap:6px;min-width:0;flex:0 1 300px;padding:0 10px;border:1px solid var(--line);border-radius:9px;background:var(--paper)}
+.credit-search svg{width:15px;height:15px;flex:none;fill:none;stroke:var(--muted);stroke-width:2}
+.credit-search input{border:0;background:none;box-shadow:none;min-height:34px;width:100%;padding:0;outline:none}
+.credit-search:focus-within{border-color:var(--primary)}
+@media(max-width:640px){.credit-search{flex:1 1 100%}}
+.docs-ask{margin-right:auto}
+.credit-search input[type="search"]{border:0!important;background:transparent!important;box-shadow:none!important;padding:0!important;min-height:34px;height:34px}
+.next-card{margin-bottom:22px}
