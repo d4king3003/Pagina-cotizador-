@@ -43,8 +43,9 @@ render = function () {
   }
   window.parent.postMessage({type:'tvs-calc-change'}, '*');
 };
-$('panel-copy-quote-image').addEventListener('click', copyPanelQuoteImage);
-$('panel-download-quote-image').addEventListener('click', downloadPanelQuoteImage);
+const tvsWithProgress = (fn, info) => { try { const p = window.parent !== window && window.parent.tvsProgress; if (p) return p(fn, { ...info, result: () => { const s = $('panel-quote-image-status'); return s && !s.hidden && s.textContent.trim() && !s.textContent.trim().endsWith('…') ? { text: s.textContent.trim(), error: /No se pudo|Volvé a intentarlo/.test(s.textContent) } : null; } }); } catch {} return fn; };
+$('panel-copy-quote-image').addEventListener('click', () => tvsWithProgress(copyPanelQuoteImage, { title: 'Copiando la cotización', text: 'Imagen para WhatsApp', done: 'Cotización copiada', fail: 'No se pudo copiar' })());
+$('panel-download-quote-image').addEventListener('click', () => tvsWithProgress(downloadPanelQuoteImage, { title: 'Descargando la cotización', text: 'Imagen PNG', done: 'Cotización descargada', fail: 'No se pudo descargar' })());
 // A new panel starts with no assumed current price and has separate preferences.
 state.price = ''; setValue($('price'),'');
 render();

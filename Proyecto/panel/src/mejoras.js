@@ -419,3 +419,66 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-action="of
   t.done('Datos copiados correctamente',r.same?`Ya había un crédito de Monge de ${r.name}. Se llenaron ${r.n} ${r.n===1?'campo vacío':'campos vacíos'}; lo demás no se cambió.`:`${r.n} ${r.n===1?'campo':'campos'} de ${r.name}. Completá lo que pide Monge y guardá.`);
  }catch(err){t.fail('No se pudo copiar',err.message||'Probá otra vez.');}},650);
 });
+
+/* ===== Avisos con carga en todo el panel ===== */
+// withProgress envuelve una acción: muestra «cargando» y, al terminar, el mensaje que la acción ya daba
+// (sus toasts se recogen mientras trabaja) o el de info.result(). Sin cambiar lo que la acción devuelve.
+let progressOp=null;
+toast=(base=>function(text,error=false){if(progressOp&&!String(text).trim().endsWith('…')){progressOp.last={text:String(text),error:!!error};return;}if(progressOp&&String(text).trim().endsWith('…'))return;return base(text,error);})(toast);
+function withProgress(fn,info){
+ return function(...a){
+  const i=typeof info==='function'?info(...a):info;
+  if(!i||progressOp)return fn.apply(this,a);
+  const t=promiseToast(i.title,i.text||''),op={last:null},started=Date.now();progressOp=op;
+  let ended=false;
+  const finish=(v,err)=>{if(ended)return;ended=true;if(progressOp===op)progressOp=null;
+   setTimeout(()=>{
+    const r=i.result?.(v)||op.last;
+    if(err)t.fail(i.fail||'No se pudo completar',err.message||String(err));
+    else if(r?.error&&!(i.warnOk&&i.warnOk.test(r.text)))t.fail(i.fail||'No se pudo completar',r.text);
+    else if(v===false&&!r)t.close();
+    else t.done(i.done||'Listo',r?.text||i.doneText||'');
+   },Math.max(0,700-(Date.now()-started)));};
+  let v;try{v=fn.apply(this,a);}catch(err){finish(undefined,err);throw err;}
+  if(v&&typeof v.then==='function')return v.then(x=>{finish(x);return x;},err=>{finish(undefined,err);throw err;});
+  finish(v);return v;
+ };
+}
+window.tvsProgress=(fn,info)=>withProgress(fn,info);
+const ptName=f=>f?.name||f?.dui||'Cliente';
+const ptBox=id=>()=>{const b=$(id);return b&&!b.hidden&&b.textContent.trim()?{text:b.textContent.trim(),error:b.classList.contains('bad')}:null;};
+
+// 1) Expediente PDF
+clientDossier=withProgress(clientDossier,id=>({title:'Armando el expediente',text:(client(id)?.name||'Cliente')+' · DUI, créditos y entrega en un PDF',done:'Expediente listo',doneText:'Se abrió el PDF: revisalo, imprimilo o descargalo.',fail:'No se pudo armar el expediente'}));
+// 2) Leer DUI (foto, captura o PDF escaneado)
+duiHandleImage=withProgress(duiHandleImage,()=>({title:'Leyendo el DUI',text:'Buscando número, nombre y fechas en la foto…',done:'DUI leído',fail:'No se pudo leer el DUI',result:ptBox('dui-status')}));
+duiHandlePdf=withProgress(duiHandlePdf,()=>({title:'Leyendo el PDF del DUI',text:'Sacando las fotos del escaneo…',done:'DUI leído',fail:'No se pudo leer el DUI',result:ptBox('dui-status')}));
+// 3) Captura de SAP en Entrega de la moto
+handleSAPInput=withProgress(handleSAPInput,dt=>{const has=[...(dt?.files||[])].some(f=>f.type?.startsWith('image/'))||[...(dt?.items||[])].some(i=>i.kind==='file')||!!dt?.getData?.('text/plain');
+ return has?{title:'Leyendo la captura de SAP',text:'Motor, chasis, póliza y fechas…',done:'Captura leída',fail:'No se pudo leer la captura',result:ptBox('delivery-sap-status')}:null;});
+// 4) Respaldo: descargar y restaurar
+exportJSON=withProgress(exportJSON,()=>({title:'Preparando el respaldo',text:`${db.clients.length} clientes · ${(db.creditForms||[]).length+(db.flexiForms||[]).length} créditos`,done:'Respaldo descargado',fail:'No se pudo descargar el respaldo'}));
+importPrompt=(base=>function(incoming,source){
+ base(incoming,source);const btn=$('confirm-restore');if(!btn||!btn.onclick)return;
+ const run=btn.onclick;btn.onclick=withProgress(()=>{run();return !$('modal').open;},()=>({title:'Restaurando respaldo',text:`${incoming.clients.length} clientes · ${incoming.sales.length} ventas`,done:'Respaldo restaurado',fail:'No se pudo restaurar',result:v=>v===false?null:{text:`${incoming.clients.length} clientes, ${incoming.quotes.length} cotizaciones y ${incoming.sales.length} ventas recuperados.`}}));
+})(importPrompt);
+autoBackupChoose=withProgress(autoBackupChoose,()=>({title:'Activando respaldo automático',text:'Elegí la carpeta donde se guardan los respaldos',done:'Respaldo automático activado',fail:'No se activó el respaldo automático',result:()=>autoBackupState==='on'?{text:'Se guarda solo en la carpeta que elegiste cada vez que hay cambios.'}:{text:'No se eligió ninguna carpeta.',error:true}}));
+// 5) Documentos del crédito
+const CREDIT_DOC_TITLES={buro:'Buró',cotizador:'Cotizador',solicitud:'Solicitud de crédito',todo:'Documentos de crédito'};
+creditPrint=withProgress(creditPrint,(kind,f)=>({title:'Preparando '+(CREDIT_DOC_TITLES[kind]||'el documento'),text:ptName(f)+' · formato original de Crediopciones',done:(CREDIT_DOC_TITLES[kind]||'Documento')+' listo',doneText:'Se abrió para imprimir o descargar.',fail:'No se pudo preparar'}));
+downloadCreditPDF=withProgress(downloadCreditPDF,(kind,f)=>({title:'Descargando '+(CREDIT_DOC_TITLES[kind]||'el documento'),text:ptName(f)+' · PDF',done:'PDF descargado',fail:'No se pudo descargar'}));
+downloadCreditOffice=withProgress(downloadCreditOffice,(kind,f)=>({title:'Preparando '+(CREDIT_DOC_TITLES[kind]||'el documento')+' para editar',text:ptName(f)+' · '+(kind==='buro'?'Word':'Excel'),done:'Archivo descargado',fail:'No se pudo descargar'}));
+flexiOpenAdenda=withProgress(flexiOpenAdenda,f=>({title:'Preparando la Adenda',text:ptName(f)+' · Flexi Cuotas (Monge)',done:'Adenda lista',doneText:'Se abrió para imprimir o descargar.',fail:'No se pudo preparar la Adenda'}));
+// 6) Imágenes para WhatsApp
+flexiExportImage=withProgress(flexiExportImage,(f,kind)=>({title:kind==='copy'?'Copiando el precalificador':'Descargando el precalificador',text:ptName(f)+' · imagen PNG',done:kind==='copy'?'Imagen copiada':'Imagen descargada',fail:'No se pudo preparar la imagen'}));
+copyTechnicalSheet=withProgress(copyTechnicalSheet,id=>({title:'Copiando la ficha técnica',text:'Imagen lista para WhatsApp',done:'Ficha copiada',fail:'No se pudo copiar la ficha'}));
+exportCashImage=withProgress(exportCashImage,kind=>cashBusy?null:({title:kind==='copy'?'Copiando la cotización de contado':'Descargando la cotización de contado',text:'Imagen PNG para WhatsApp',done:kind==='copy'?'Cotización copiada':'Cotización descargada',fail:'No se pudo preparar la imagen',result:()=>{const b=$('cash-image-status');return b&&!b.hidden&&b.textContent.trim()?{text:b.textContent.trim(),error:b.classList.contains('error')||b.classList.contains('bad')}:null;}}));
+// 7) Correo de precalificación
+creditPrecalEmail=withProgress(creditPrecalEmail,id=>{const f=(db.creditForms||[]).find(x=>x.id===id);return f?{title:'Preparando el correo',text:ptName(f)+' · Buró y DUI adjuntos para Outlook',done:'Correo listo',fail:'No se pudo preparar el correo',warnOk:/^Correo descargado/}:null;});
+// 8) En el formulario de Monge: «Copiar de un crédito de Crediopciones»
+document.addEventListener('change',e=>{
+ const el=e.target;if(el?.name!=='creditId'||!el.closest?.('#flexi-form')||!el.value)return;
+ const c=(db.creditForms||[]).find(x=>x.id===el.value);if(!c)return;
+ const t=promiseToast('Copiando de Crediopciones',ptName(c)+' · a Flexi Cuotas (Monge)');
+ setTimeout(()=>t.done('Datos copiados correctamente','Revisá lo que pide Monge y guardá.'),700);
+});

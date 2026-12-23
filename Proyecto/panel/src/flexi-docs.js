@@ -56,14 +56,14 @@ function promiseToast(title,text){
  let box=document.getElementById('ptoast-stack');
  if(!box){box=document.createElement('div');box.id='ptoast-stack';box.className='ptoast-stack';box.setAttribute('popover','manual');document.body.append(box);}
  const el=document.createElement('div');el.className='ptoast is-loading';el.setAttribute('role','status');el.setAttribute('aria-live','polite');
- const paint=(state,t,x)=>{el.className='ptoast is-'+state;el.innerHTML=`<span class="ptoast-icon" aria-hidden="true">${state==='loading'?'<span class="ptoast-spin"></span>':state==='ok'?icon('check'):'!'}</span><div class="ptoast-text"><strong>${esc(t)}</strong><span>${esc(x)}</span></div><button type="button" class="ptoast-close" aria-label="Cerrar aviso">×</button><span class="ptoast-bar" aria-hidden="true"></span>`;el.querySelector('.ptoast-close').onclick=close;};
- let timer=0;const close=()=>{clearTimeout(timer);el.classList.add('is-leaving');setTimeout(()=>{el.remove();if(!box.children.length&&box.matches(':popover-open'))box.hidePopover();},180);};
+ const paint=(state,t,x)=>{el.className='ptoast is-'+state;el.innerHTML=`<span class="ptoast-icon" aria-hidden="true">${state==='loading'?'<span class="ptoast-spin"></span>':state==='ok'?icon('check'):'!'}</span><div class="ptoast-text"><strong>${esc(t)}</strong><span>${esc(x)}</span></div><button type="button" class="ptoast-close" aria-label="Cerrar aviso">×</button><span class="ptoast-bar" aria-hidden="true"></span>`;const xb=el.querySelector?.('.ptoast-close');if(xb)xb.onclick=close;};
+ let timer=0;const close=()=>{clearTimeout(timer);el.classList.add('is-leaving');setTimeout(()=>{try{el.remove();if(!box.children.length&&box.matches(':popover-open'))box.hidePopover();}catch{}},180);};
  // Se vuelve a mostrar para quedar encima de la ventana que se acaba de abrir.
  // Con una ventana abierta, lo de afuera no se puede tocar: el aviso se pone dentro de esa ventana.
  const raise=()=>{try{const m=$('modal'),host=m?.open?m:document.body;if(box.matches(':popover-open'))box.hidePopover();if(box.parentElement!==host)host.append(box);box.showPopover();}catch{}};
  paint('loading',title,text);box.append(el);raise();
  const end=(state,t,x)=>{paint(state,t,x);raise();timer=setTimeout(close,state==='ok'?6000:9000);};
- return {done:(t,x)=>end('ok',t,x),fail:(t,x)=>end('error',t,x)};
+ return {done:(t,x)=>end('ok',t,x),fail:(t,x)=>end('error',t,x),close};
 }
 // Monge → Crediopciones: los datos del crédito Flexi Cuotas pasan al formulario de Crediopciones.
 const FLEXI_FAMILY=['Padres','Hermano/a','Abuelo/a','Tío/a','Primo/a','Sobrino/a','Nieto/a','Cónyuge','Cuñado/a'];
