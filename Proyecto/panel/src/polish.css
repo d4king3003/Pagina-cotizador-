@@ -310,3 +310,37 @@ html[data-theme="dark"] .credit-chip.is-on span{background:#0e1f472e;color:#0E1F
 .docs-ask{margin-right:auto}
 .credit-search input[type="search"]{border:0!important;background:transparent!important;box-shadow:none!important;padding:0!important;min-height:34px;height:34px}
 .next-card{margin-bottom:22px}
+
+/* Ventas por día (calendario) */
+.sales-cal{margin:22px 0;padding:0 22px 20px}
+.sales-cal .card-head{padding:18px 0 14px}
+.sales-cal .card-head{align-items:flex-start;gap:12px;flex-wrap:wrap}
+.sales-cal .card-head h2{margin:0 0 2px}
+.cal-legend{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--muted);margin-left:auto}
+.cal-legend i{display:inline-block;width:14px;height:10px;border-radius:3px;margin-left:6px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.cal-h{font-size:11px;color:var(--muted);text-align:center;padding-bottom:2px}
+.cal-day{position:relative;min-height:56px;border:0;border-radius:9px;padding:6px 8px;text-align:left;font:inherit;color:var(--muted);background:var(--soft)}
+button.cal-day{cursor:pointer}
+.cal-day:hover,.cal-day:focus-visible{z-index:6}
+.cal-n{position:absolute;left:8px;top:6px;font-size:11px}
+.cal-v{position:absolute;right:8px;bottom:5px;font-size:17px;line-height:1}
+.lvl-0{background:var(--soft)}
+.lvl-1{background:#7489BD}.lvl-2{background:#3F5794}.lvl-3{background:#13285A}
+.cal-day.lvl-1,.cal-day.lvl-2,.cal-day.lvl-3{color:#fff}
+.cal-day.is-future{background:transparent;border:1px dashed var(--line)}
+.cal-day.is-today{outline:2px solid #B4232C;outline-offset:1px}
+button.cal-day:hover,button.cal-day:focus-visible{filter:brightness(1.12);outline:2px solid var(--primary);outline-offset:1px}
+button.cal-day.is-today:hover{outline-color:#B4232C}
+.cal-day .chart-tip{left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);min-width:240px;max-width:300px;text-align:left;white-space:normal;line-height:1.45}
+.cal-day:hover .chart-tip,.cal-day:focus-visible .chart-tip{display:block}
+.cal-day.col-0 .chart-tip{left:0;transform:none}.cal-day.col-6 .chart-tip,.cal-day.col-5 .chart-tip{left:auto;right:0;transform:none}
+.cal-day.row-0 .chart-tip{bottom:auto;top:calc(100% + 8px)}
+.cal-tip-money{opacity:.75}
+.cal-facts{display:flex;flex-wrap:wrap;gap:6px 22px;margin-top:14px;font-size:12px;color:var(--muted)}
+.cal-facts strong{color:var(--ink)}
+.cal-empty{margin:12px 0 0}
+html[data-theme="dark"] .lvl-1{background:#2C4479}html[data-theme="dark"] .lvl-2{background:#4E6AAE}html[data-theme="dark"] .lvl-3{background:#9DB4EC}
+html[data-theme="dark"] .cal-day.lvl-3{color:#0E1F47}
+html[data-theme="dark"] .cal-day.is-today{outline-color:#E0626A}
+@media(max-width:640px){.cal-grid{gap:4px}.cal-day{min-height:44px;padding:4px 5px}.cal-n{left:5px;top:4px}.cal-v{font-size:14px;right:5px}.cal-legend{margin-left:0}}

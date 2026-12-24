@@ -82,10 +82,43 @@ function sourcesChart(period){
 }
 
 const renderReportsBase=renderReports;
+
+// Calendario del mes: cada día pintado según las motos vendidas ese día (más oscuro = más motos).
+const CAL_WEEK=['Lun','Mar','Mié','Jue','Vie','Sáb','Dom'],CAL_WEEK_LONG=['lunes','martes','miércoles','jueves','viernes','sábado','domingo'];
+function calSalesByDay(period){
+ const by=new Map();for(const s of monthSales(db,period)){const d=Number(s.date.slice(8,10));if(!by.has(d))by.set(d,[]);by.get(d).push(s);}return by;
+}
+function calDayLabel(period,d){const [y,m]=period.split('-').map(Number),wd=(new Date(Date.UTC(y,m-1,d)).getUTCDay()+6)%7;return `${CAL_WEEK_LONG[wd]} ${d} de ${monthLabel(period).split(' ')[0].toLowerCase()}`;}
+function calSaleLine(s){const c=client(s.clientId),st=stock(s.stockId);return `${c?.name||'Cliente'}${st?.label?' · '+st.label:''}`;}
+function salesCalendar(period){
+ const [y,m]=period.split('-').map(Number),days=new Date(Date.UTC(y,m,0)).getUTCDate(),off=(new Date(Date.UTC(y,m-1,1)).getUTCDay()+6)%7;
+ const now=today(),cur=now.slice(0,7)===period,todayN=cur?Number(now.slice(8,10)):0,future=period>now.slice(0,7);
+ const by=calSalesByDay(period),total=[...by.values()].reduce((n,l)=>n+l.length,0);
+ const weekTot=Array(7).fill(0);for(const [d,l] of by)weekTot[(off+d-1)%7]+=l.length;
+ let best=0,bestD=0;for(const [d,l] of by)if(l.length>best){best=l.length;bestD=d;}
+ const bestW=Math.max(...weekTot),bestWi=weekTot.indexOf(bestW);
+ let cells=CAL_WEEK.map(w=>`<div class="cal-h" aria-hidden="true">${w}</div>`).join('')+'<div class="cal-blank" aria-hidden="true"></div>'.repeat(off);
+ for(let d=1;d<=days;d++){
+  const list=by.get(d)||[],n=list.length,isFut=future||(cur&&d>todayN),lvl=n?Math.min(n,3):0;
+  const cents=list.reduce((a,s)=>a+Math.round((Number(s.amount)||0)*100),0);
+  const label=`${calDayLabel(period,d)}: ${n?n+' '+(n===1?'moto':'motos'):'sin ventas'}`;
+  const tip=n?`<span class="chart-tip"><strong>${esc(calDayLabel(period,d))} · ${n} ${n===1?'moto':'motos'}</strong>${list.slice(0,5).map(s=>esc(calSaleLine(s))).join('<br>')}${n>5?`<br>y ${n-5} más`:''}<br><span class="cal-tip-money">${esc(chartMoney(cents))}</span></span>`:'';
+  cells+=`<${n?'button type="button"':'div'} class="cal-day col-${(off+d-1)%7}${off+d-1<7?' row-0':''} lvl-${lvl}${isFut?' is-future':''}${d===todayN?' is-today':''}"${n?` data-action="cal-day" data-day="${d}"`:''} aria-label="${esc(label)}"><span class="cal-n">${d}</span>${n?`<b class="cal-v">${n}</b>`:''}${tip}</${n?'button':'div'}>`;
+ }
+ const facts=total?`<div class="cal-facts"><span>Mejor día: <strong>${esc(calDayLabel(period,bestD))} · ${best} ${best===1?'moto':'motos'}</strong></span><span>Día de la semana que más vendés: <strong>${esc(CAL_WEEK_LONG[bestWi])} (${bestW})</strong></span><span>Días con venta: <strong>${by.size}</strong>${cur?` de ${todayN}`:''}</span></div>`:'<p class="subtext cal-empty">Todavía no hay ventas registradas en este mes.</p>';
+ return `<div class="card sales-cal"><div class="card-head"><div><h2>Ventas por día</h2><span class="subtext">${esc(monthLabel(period))} · ${total} ${total===1?'moto':'motos'}</span></div><div class="cal-legend" aria-hidden="true">Motos: <i class="lvl-0"></i>0 <i class="lvl-1"></i>1 <i class="lvl-2"></i>2 <i class="lvl-3"></i>3+</div></div>
+  <div class="cal-grid" role="group" aria-label="Ventas por día de ${esc(monthLabel(period))}">${cells}</div>${facts}</div>`;
+}
+function openCalDay(period,d){
+ const list=calSalesByDay(period).get(d)||[];if(!list.length)return;
+ const cents=list.reduce((a,s)=>a+Math.round((Number(s.amount)||0)*100),0);
+ openModal(`Ventas del ${calDayLabel(period,d)}`,`<p class="subtext" style="margin-top:0">${list.length} ${list.length===1?'moto':'motos'} · ${esc(chartMoney(cents))}</p><div class="task-list">${list.map(s=>{const c=client(s.clientId),st=stock(s.stockId);return `<div class="task"><span class="avatar">${esc(initials(c?.name||'?'))}</span><div class="task-main"><span class="task-name">${esc(c?.name||'Cliente')}</span><span class="task-detail">${esc(st?.label||'Moto')} · ${esc(chartMoney(Math.round((Number(s.amount)||0)*100)))}${s.source?' · '+esc(s.source):''}</span></div>${c?`<button class="btn btn-small" data-action="view-client" data-id="${esc(c.id)}">Ver ficha</button>`:''}</div>`;}).join('')}</div>`,'<button class="btn" data-close>Cerrar</button>',520);
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-action="cal-day"]');if(b)openCalDay(ui.reportMonth||month(),Number(b.dataset.day));});
 renderReports=function(){
  renderReportsBase();
  const view=$('view-reportes'),period=ui.reportMonth||month(),metrics=view.querySelector('.metrics');
- if(metrics)metrics.insertAdjacentHTML('afterend',goalCard(period));
+ if(metrics)metrics.insertAdjacentHTML('afterend',goalCard(period)+salesCalendar(period));
  const anchor=view.querySelector('.payroll-grid');
  const charts=`<div class="charts-grid">${monthsChart(period)}${modelsChart(period)}${sourcesChart(period)}</div>`;
  if(anchor)anchor.insertAdjacentHTML('afterend',charts);else view.insertAdjacentHTML('beforeend',charts);
