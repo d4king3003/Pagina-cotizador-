@@ -312,7 +312,7 @@ html[data-theme="dark"] .credit-chip.is-on span{background:#0e1f472e;color:#0E1F
 .next-card{margin-bottom:22px}
 
 /* Ventas por día (calendario) */
-.sales-cal{margin:22px 0;padding:0 22px 20px}
+.sales-cal{margin:0;padding:0 18px 18px}
 .sales-cal .card-head{padding:18px 0 14px}
 .sales-cal .card-head{align-items:flex-start;gap:12px;flex-wrap:wrap}
 .sales-cal .card-head h2{margin:0 0 2px}
@@ -344,3 +344,11 @@ html[data-theme="dark"] .lvl-1{background:#2C4479}html[data-theme="dark"] .lvl-2
 html[data-theme="dark"] .cal-day.lvl-3{color:#0E1F47}
 html[data-theme="dark"] .cal-day.is-today{outline-color:#E0626A}
 @media(max-width:640px){.cal-grid{gap:4px}.cal-day{min-height:44px;padding:4px 5px}.cal-n{left:5px;top:4px}.cal-v{font-size:14px;right:5px}.cal-legend{margin-left:0}}
+
+.charts-grid .sales-cal .card-head{padding:18px 0 12px}
+.charts-grid .sales-cal .cal-legend{margin-left:0}
+.charts-grid .cal-grid{gap:4px}
+.charts-grid .cal-day{min-height:40px;padding:4px 5px;border-radius:7px}
+.charts-grid .cal-n{left:5px;top:3px;font-size:10.5px}
+.charts-grid .cal-v{right:5px;bottom:4px;font-size:14px}
+.charts-grid .cal-facts{flex-direction:column;gap:3px;margin-top:12px}

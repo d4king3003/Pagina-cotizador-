@@ -106,7 +106,7 @@ function salesCalendar(period){
   cells+=`<${n?'button type="button"':'div'} class="cal-day col-${(off+d-1)%7}${off+d-1<7?' row-0':''} lvl-${lvl}${isFut?' is-future':''}${d===todayN?' is-today':''}"${n?` data-action="cal-day" data-day="${d}"`:''} aria-label="${esc(label)}"><span class="cal-n">${d}</span>${n?`<b class="cal-v">${n}</b>`:''}${tip}</${n?'button':'div'}>`;
  }
  const facts=total?`<div class="cal-facts"><span>Mejor día: <strong>${esc(calDayLabel(period,bestD))} · ${best} ${best===1?'moto':'motos'}</strong></span><span>Día de la semana que más vendés: <strong>${esc(CAL_WEEK_LONG[bestWi])} (${bestW})</strong></span><span>Días con venta: <strong>${by.size}</strong>${cur?` de ${todayN}`:''}</span></div>`:'<p class="subtext cal-empty">Todavía no hay ventas registradas en este mes.</p>';
- return `<div class="card sales-cal"><div class="card-head"><div><h2>Ventas por día</h2><span class="subtext">${esc(monthLabel(period))} · ${total} ${total===1?'moto':'motos'}</span></div><div class="cal-legend" aria-hidden="true">Motos: <i class="lvl-0"></i>0 <i class="lvl-1"></i>1 <i class="lvl-2"></i>2 <i class="lvl-3"></i>3+</div></div>
+ return `<div class="card chart-card sales-cal"><div class="card-head"><div><h2>Ventas por día</h2><span class="subtext">${esc(monthLabel(period))} · ${total} ${total===1?'moto':'motos'}</span></div><div class="cal-legend" aria-hidden="true">Motos: <i class="lvl-0"></i>0 <i class="lvl-1"></i>1 <i class="lvl-2"></i>2 <i class="lvl-3"></i>3+</div></div>
   <div class="cal-grid" role="group" aria-label="Ventas por día de ${esc(monthLabel(period))}">${cells}</div>${facts}</div>`;
 }
 function openCalDay(period,d){
@@ -118,9 +118,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-action="ca
 renderReports=function(){
  renderReportsBase();
  const view=$('view-reportes'),period=ui.reportMonth||month(),metrics=view.querySelector('.metrics');
- if(metrics)metrics.insertAdjacentHTML('afterend',goalCard(period)+salesCalendar(period));
+ if(metrics)metrics.insertAdjacentHTML('afterend',goalCard(period));
  const anchor=view.querySelector('.payroll-grid');
- const charts=`<div class="charts-grid">${monthsChart(period)}${modelsChart(period)}${sourcesChart(period)}</div>`;
+ const charts=`<div class="charts-grid">${monthsChart(period)}${modelsChart(period)}${salesCalendar(period)}</div>`;
  if(anchor)anchor.insertAdjacentHTML('afterend',charts);else view.insertAdjacentHTML('beforeend',charts);
 };
 const renderHomeBase=renderHome;
