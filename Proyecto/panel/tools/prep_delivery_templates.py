@@ -22,6 +22,8 @@ FIELDS = {
     'Precio': 'priceWords', 'MOTOR_NUMERICO': 'motor', 'CHASIS_NUMERICO': 'chasis', 'Año': 'year', 'Dia': 'dayWords', 'DIA': 'dayWords',
     'Mes': 'month', 'Ocupacion': 'occupation', 'municipio': 'municipio', 'departamento': 'departamento', 'DUI': 'duiWords',
     'Poliza': 'polizaWords', 'Modelo': 'modelWords', 'Motor_': 'motorWords', 'Chasis': 'chasisWords', 'NIT': 'duiWords', 'Edad': 'ageWords',
+    # Compraventa a crédito
+    'Fecha_Venci_Credito': 'lastPaymentWords', 'Prima': 'primaWords', 'Plazo': 'monthsWords', 'Cuotas': 'paymentWords', 'Fecha_primar_cuota_': 'firstPaymentWords',
 }
 # Valores de ejemplo (largo típico) para dibujar las hojas en blanco y medir dónde va cada párrafo.
 SAMPLE = {
@@ -168,6 +170,15 @@ def prepare(src, kind):
     elif kind == 'compraventa':
         # El año de la fecha estaba escrito fijo («DOS MIL VEINTISEIS»): usa el año de la fecha del IPM.
         replace_text(root, 'DOS MIL VEINTISEIS', '{{yearWords}}', 2)
+    elif kind == 'compraventa-credito':
+        # El año de la moto va en letras; la fecha del contrato y del acta usan el año de la fecha del IPM
+        replace_text(root, '{{year}}', '{{motoYearWords}}')
+        replace_text(root, 'DOS MIL VEINTISEIS', '{{yearWords}}', 2)
+        # «los días VEINTE de cada mes»: el día de pago es el de la primera cuota
+        replace_text(root, 'sucesivamente los días {{dayWords}}', 'sucesivamente los días {{payDayWords}}')
+        replace_text(root, 'la primera el día {{dayWords}}', 'la primera el día {{firstPaymentWords}}')
+        # En el acta notarial el domicilio repetía el departamento: va el municipio
+        replace_text(root, 'del domicilio de  {{departamento}}', 'del domicilio de {{municipio}}')
     elif kind == 'exoneracion':
         # Fechas y edad que en la plantilla estaban escritas fijas
         replace_text(root, 'seis de octubre de dos mil veintiseis', '{{docDateWords}}', 1)
@@ -419,6 +430,8 @@ def main():
     work = Path(tempfile.mkdtemp())
     summary = {}
     for kind in ('carta', 'matricula', 'exoneracion'):
+        if not (src / f'{kind}.docx').exists():
+            continue
         marked = prepare(src / f'{kind}.docx', kind)
         sp = specs(marked)
         colors = {}
@@ -466,6 +479,13 @@ def main():
         subprocess.run(['pdftoppm', '-r', '150', '-jpeg', '-jpegopt', 'quality=88', '-singlefile', str(work / 'placa.pdf'), str(OUT / 'placa-fondo-1')], check=True)
         (OUT / 'placa-layout.json').write_text(json.dumps({'pages': 1, 'size': [960, 540], 'images': ['placa-fondo-1.jpg'], 'items': [], 'placa': True}))
         summary['placa'] = {'pages': 1}
+    # Compraventa a crédito: igual que la de contado (solo texto, el panel la compone entera)
+    if (src / 'compraventa-credito.docx').exists():
+        marked = prepare(src / 'compraventa-credito.docx', 'compraventa-credito')
+        (OUT / 'compraventa-credito.json').write_text(json.dumps({'type': 'docx', 'entries': pack_entries(marked)}))
+        lay = flow_layout(marked)
+        (OUT / 'compraventa-credito-layout.json').write_text(json.dumps(lay, ensure_ascii=False, indent=1))
+        summary['compraventa-credito'] = {'paragraphs': len(lay['paragraphs'])}
     # Compraventa de contado: solo texto; el panel la compone entera
     if (src / 'compraventa.docx').exists():
         marked = prepare(src / 'compraventa.docx', 'compraventa')

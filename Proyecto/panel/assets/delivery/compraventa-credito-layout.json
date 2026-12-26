@@ -1,0 +1,1786 @@
+{
+ "flow": true,
+ "pages": 1,
+ "size": [
+  612.0,
+  792.0
+ ],
+ "margins": {
+  "top": 70.85,
+  "bottom": 70.85,
+  "left": 85.05,
+  "right": 85.05
+ },
+ "font": "gothic",
+ "images": [],
+ "items": [],
+ "paragraphs": [
+  {
+   "align": "left",
+   "indLeft": 0.0,
+   "firstLine": 0.0,
+   "line": 1.079,
+   "lineRule": "auto",
+   "after": 0.0,
+   "runs": []
+  },
+  {
+   "align": "left",
+   "indLeft": 0.0,
+   "firstLine": 0.0,
+   "line": 1.079,
+   "lineRule": "auto",
+   "after": 0.0,
+   "runs": [
+    {
+     "t": "NOSOTROS: KARLA ALEJANDRA SALINAS ALFARO, ",
+     "b": true,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "de mayor de edad, estudiante, del domicilio del distrito de Tonacatepeque, municipio de San Salvador Este, departamento de San Salvador, con Documento Único de Identidad número ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "CERO SEIS CUATRO UNO SIETE CUATRO CINCO UNO – CERO",
+     "b": true,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": ", actuando en nombre y representación en mi calidad de ",
+     "b": false,
+     "size": 11,
+     "cs": -0.15
+    },
+    {
+     "t": "Apoderado Especial Administrativo  de la ",
+     "b": false,
+     "size": 11,
+     "cs": -0.1
+    },
+    {
+     "t": "Sociedad",
+     "b": false,
+     "size": 11.0,
+     "cs": 0
+    },
+    {
+     "t": " ",
+     "b": true,
+     "size": 11.0,
+     "cs": 0
+    },
+    {
+     "t": "MOTOPREMIUM",
+     "b": true,
+     "size": 11.0,
+     "cs": 0
+    },
+    {
+     "t": ", SOCIEDAD ANÓNIMA DE CAPITAL VARIABLE,",
+     "b": true,
+     "size": 11.0,
+     "cs": 0
+    },
+    {
+     "t": " que puede abreviarse",
+     "b": false,
+     "size": 11.0,
+     "cs": 0
+    },
+    {
+     "t": " ",
+     "b": true,
+     "size": 11.0,
+     "cs": 0
+    },
+    {
+     "t": "MOTOPREMIUM",
+     "b": true,
+     "size": 11.0,
+     "cs": 0
+    },
+    {
+     "t": ", S. A. de C. V.,",
+     "b": true,
+     "size": 11.0,
+     "cs": 0
+    },
+    {
+     "t": " de naturaleza Anónima, sujeta al régimen de capital variable, de nacionalidad salvadoreña, del domicilio de San Salvador",
+     "b": false,
+     "size": 11.0,
+     "cs": 0
+    },
+    {
+     "t": ",",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.15
+    },
+    {
+     "t": " ",
+     "b": true,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "a quien en adelante se denominará ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "\"EL VENDEDOR\"",
+     "b": true,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": ",",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " y ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "{{name}}",
+     "b": true,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": ", de ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "{{ageWords}}",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " años de edad,",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "{{occupation}}",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": ",",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "  del domicilio ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "{{municipio}}",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " departamento de ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "{{departamento}}",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": ", denominado ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "\"EL COMPRADOR\"",
+     "b": true,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": ", ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "OTORGAMOS",
+     "b": true,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": ": Que por medio de este instrumento celebramos contrato de compraventa a plazos que se regirá conforme a las cláusulas siguientes: I) OBJETO.- La vendedora según consta en póliza número ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "{{polizaWords}}",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " es actual poseedora y legítima propietaria de la una motocicleta ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "NUEVA",
+     "b": true,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " con las siguientes características: ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "País de Origen:",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " INDIA",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "; Marca: ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "TVS",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " Año: ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "{{motoYearWords}}",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "; Clase:",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " MOTOCICLETA ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "Tipo: ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "DEPORTIVO",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "; Modelo:",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "{{modelWords}}",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "; Motor Número: ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "{{motorWords}}",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "; Chasis Número: ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "{{chasisWords}}",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "; Color: ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "{{color}}",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "; Capacidad: ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "UN ASIENTO PARA DOS PERSONAS",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "; Combustible: GASOLINA",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": ", ",
+     "b": false,
+     "size": 11.0,
+     "cs": 0
+    },
+    {
+     "t": "la cual vende en este acto al comprador, quien declara que acepta la venta en las condiciones estipuladas y la recibe en este acto en la calidad mencionada a su entera satisfacción, inmediatamente después de haber probado y revisado cuidadosamente la motocicleta, por lo que cualquier desperfecto que surja por la causa que fuere, sea por caso fortuito o fuerza mayor, correrán por su cuenta y riesgo, y renuncia expresamente al derecho de denunciar los vicios ocultos y a la acción de saneamiento por vicios redhibitorios, lo mismo que por los defectos de funcionamiento. EL COMPRADOR declara además que recibe en este acto los documentos necesarios para asegurar el goce y uso de la motocicleta. II) ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "TRADICION. -",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " La tradición del dominio queda condicionada a que el comprador pague en la forma convenida la totalidad del precio pactado, y ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "además",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " a que a la fecha del pago total del precio no tenga ninguna cuenta pendiente para con la Vendedora, en ningún otro concepto o causa. En consecuencia, el comprador, solo tendrá la posesión, uso y goce de la motocicleta antes identificada y hasta no ser el propietario le está completamente prohibido enajenar o gravar en cualquier forma los derechos que le confiere este contrato salvo que para ello obtenga el previo permiso escrito de la vendedora. La obligación de la vendedora de efectuar la tradición del dominio se entenderá verificada con la entrega del original de este contrato con una razón de cancelado debidamente sellado y firmado. III) PLAZO, PRECIO Y FORMA DE PAGO.- El plaz",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "o vencerá el ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "{{lastPaymentWords}}",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " y el precio de venta es de",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " ",
+     "b": true,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "{{priceWords}}",
+     "b": true,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " DOLARES DE LOS ESTADOS UNIDOS DE AMERICA",
+     "b": true,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": ", el cual pagará en las oficinas de la vendedora de la siguiente manera: por medio de una prima de ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "{{primaWords}}",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " DOLARES DE LOS ESTADOS UNIDOS DE AMERICA; y, ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "{{monthsWords}}",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "cuotas de ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "{{paymentWords}}",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " DOLARES ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "DE LOS ESTADOS UNIDOS DE AMERICA, ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "INTERES DEL SESENTA Y CUATRO POR CIENTO ANUAL, cada",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " una, con vencimiento la primera el día ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "{{firstPaymentWords}}",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " y así sucesivamente los días {{payDayWords}}",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "  de cada uno de los meses comprendidos dentro del plazo. El comprador podrá hacer pagos anticipados a capital, cancelando en este caso únicamente los intereses e impuestos fiscales devengados. IV) MORA Y CLAUSULA PENAL.- a) Si el comprador incurre en mora en una de las cuotas convenidas; b)  Si la motocicleta no fuere cuidada con esmero o las ocultare, sufriere accidente o daño o si se destruyese aun por fuerza mayor o caso fortuito; c) Si el comprador vendiere, enajenare o gravare la motocicleta antes de haber adquirido el dominio y sin el consentimiento de la vendedora; d) Si condujere o permitiere que se conduzca la motocicleta fuera del país, sin el consentimiento de la Vendedora; e) Si fuere embargado por terceros; y f) Si finalmente incumpliere cualesquiera de las obligaciones señaladas en el presente contrato se producirán los efectos siguientes: caducará el plazo y la compradora",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " reconocerá ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "el interés del",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "cinco",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " por ciento mensual sobre las cuotas en mora, todo en concepto de cláusula penal; y la vendedora podrá hacer uso de los derechos conferidos en el presente contrato. V) ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "RESOLUCION. -",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " La vendedora se reserva expresamente la facultad de optar por la resolución o exigir el cumplimiento de las obligaciones establecidas en ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "este contrato. VI) AJUSTE DE CUENTAS.- Para los efectos de ajuste de cuentas que señala el Código de Comercio los contratantes designamos peritos a los señores: FERNANDO DIAZ HERNANDEZ, mayor de edad, empleado, del domicilio de San Salvador; y MIGUEL EMILIO CHEDRAUI GIACOMAN, mayor de edad, Licenciado en Administración de Empresas, de este domicilio, y para el caso de ausencia, imposibilidad, impedimento o renuncia sobrevinientes de los Peritos nombrados en este acto, designamos sustitutos en el siguiente orden, a los señores: JORGE ERNESTO CORDOVA CERON, mayor de edad, mecánico, del domicilio de Santiago Nonualco, departamento de La Paz, y GABRIEL ADALBERTO RENDEROS GUTIERREZ, mayor de edad, mecánico, del domicilio de Nejapa, departamento de San Salvador. VII) DOMICILIO CONTRACTUAL Y ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "RENUNCIAS. -",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " Para todos los efectos legales del presente contrato, inclusive el ajuste de cuentas, fijamos como domicilio especial el de la ciudad de San Salvador, a cuyos tribunales competentes nos sometemos expresamente. El comprador renuncia a apelar del decreto de embargo, auto de incautación, sentencia de remate y demás providencias apelables del juicio ejecutivo que se le promoviere con base a este instrumento, lo mismo que al derecho de exigir fianza y cuentas al depositario que la vendedora designe. EL COMPRADOR renuncia, asimismo, al derecho de tachar a los Peritos nombrados en este acto, por causa sobreviniente a su nombramiento. VIII) OBLIGACIONES Y RESPONSABILIDADES.- EL COMPRADOR pagará los impuestos municipales, registro de la motocicleta, derechos de inscripción de este contrato, gastos de tramitación de matrícula y otros necesarios para su circulación, así como honorarios, gastos personales y costas procesales en que incurriere la vendedora en la recuperación del vehículo y sus accesorios y en el ejercicio de las acciones aunque en sentencia definitiva no fuere condenada en costas, serán también por cuenta del COMPRADOR los gastos que hiciere para el disfrute del uso de la motocicleta, reparación y conservación. EL COMPRADOR responderá civil, penal y laboralmente por el uso y manejo de la motocicleta. IX) ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "SEGURO. -",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " A opción de la vendedora EL COMPRADOR se obliga a asegurar la motocicleta y a traspasar a favor de aquella la póliza respectiva, que deberá cubrir la pérdida total o parcial de lo asegurado, en los términos de plaza. X) Autorizo a la vendedora para que de los pagos que efectúe se imputen en la forma y orden siguiente: a) Al pago de los intereses moratorios devengados por la ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "obligación principal; y b) Al capital de la deuda principal. Aceptamos las cláusulas contenidas en el presente contrato y en fe de lo cual ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "firmamos el presente documento en triplicado, ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "en la ciudad de San Salvador, a los",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "{{dayWords}}",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "días del mes de ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "{{month}}",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "del año",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " {{yearWords}}",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": ".",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    }
+   ]
+  },
+  {
+   "align": "left",
+   "indLeft": 0.0,
+   "firstLine": 0.0,
+   "line": 1.079,
+   "lineRule": "auto",
+   "after": 0.0,
+   "runs": []
+  },
+  {
+   "align": "left",
+   "indLeft": 0.0,
+   "firstLine": 0.0,
+   "line": 1.079,
+   "lineRule": "auto",
+   "after": 0.0,
+   "runs": []
+  },
+  {
+   "align": "left",
+   "indLeft": 0.0,
+   "firstLine": 0.0,
+   "line": 1.079,
+   "lineRule": "auto",
+   "after": 0.0,
+   "runs": []
+  },
+  {
+   "align": "left",
+   "indLeft": 0.0,
+   "firstLine": 0.0,
+   "line": 1.079,
+   "lineRule": "auto",
+   "after": 0.0,
+   "runs": [
+    {
+     "t": "    _______________________",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "\t",
+     "b": false,
+     "size": 11.0
+    },
+    {
+     "t": "\t",
+     "b": false,
+     "size": 11.0
+    },
+    {
+     "t": "\t",
+     "b": false,
+     "size": 11.0
+    },
+    {
+     "t": "\t",
+     "b": false,
+     "size": 11.0
+    },
+    {
+     "t": "     ______________________________",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    }
+   ]
+  },
+  {
+   "align": "left",
+   "indLeft": 0.0,
+   "firstLine": 35.4,
+   "line": 1.079,
+   "lineRule": "auto",
+   "after": 0.0,
+   "runs": [
+    {
+     "t": "MOTOPREMIUM",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "\t",
+     "b": false,
+     "size": 11.0
+    },
+    {
+     "t": "\t",
+     "b": false,
+     "size": 11.0
+    },
+    {
+     "t": "\t",
+     "b": false,
+     "size": 11.0
+    },
+    {
+     "t": "\t",
+     "b": false,
+     "size": 11.0
+    },
+    {
+     "t": "\t",
+     "b": false,
+     "size": 11.0
+    },
+    {
+     "t": "\t",
+     "b": false,
+     "size": 11.0
+    },
+    {
+     "t": "COMPRADOR",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "\t",
+     "b": false,
+     "size": 11.0
+    }
+   ]
+  },
+  {
+   "align": "left",
+   "indLeft": 0.0,
+   "firstLine": 0.0,
+   "line": 24.0,
+   "lineRule": "exact",
+   "after": 0.0,
+   "runs": []
+  },
+  {
+   "align": "left",
+   "indLeft": 0.0,
+   "firstLine": 0.0,
+   "line": 24.0,
+   "lineRule": "exact",
+   "after": 0.0,
+   "runs": []
+  },
+  {
+   "align": "left",
+   "indLeft": 0.0,
+   "firstLine": 0.0,
+   "line": 24.0,
+   "lineRule": "exact",
+   "after": 0.0,
+   "runs": []
+  },
+  {
+   "align": "left",
+   "indLeft": 0.0,
+   "firstLine": 0.0,
+   "line": 24.0,
+   "lineRule": "exact",
+   "after": 0.0,
+   "runs": [
+    {
+     "t": "En el distrito de San Salvador y Capital de la República, municipio de San Salvador Centro, departamento de San Salvador",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": ", a l",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "as ocho horas de día",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "{{dayWords}}",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "de ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "{{month}}",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "del añ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "o {{yearWords}}",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": ". ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "Ante mí, ISRAEL ANGEL VASQUEZ VARGAS, Notario de este domicilio, comparecen los señores: KARLA ALEJANDRA SALINAS ALFARO, de mayor de edad, estudiante, del domicilio del distrito de Tonacatepeque, municipio de San Salvador Este, departamento de San Salvador, con Documento Único de Identidad número CERO SEIS CUATRO UNO SIETE CUATRO CINCO UNO – CERO",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": ", actuando en nombre y representación en mi calidad de ",
+     "b": false,
+     "size": 11,
+     "cs": -0.15
+    },
+    {
+     "t": "Apoderado Especial Administrativo  de la ",
+     "b": false,
+     "size": 11,
+     "cs": -0.1
+    },
+    {
+     "t": "MOTOPREMIUM",
+     "b": true,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": ", SOCIEDAD ANÓNIMA DE CAPITAL VARIABLE,",
+     "b": true,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " que puede abreviarse",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " ",
+     "b": true,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "MOTOPREMIUM",
+     "b": true,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": ", S. A. de C. V.,",
+     "b": true,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " de naturaleza Anónima, sujeta al régimen de capital variable, de nacionalidad salvadoreña, del domicilio de San Salvador",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": ", cuya personería más adelante diré, con Número de Identificación Tributaria cero seis",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " uno cuatro",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "–",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "dos ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "cero",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "cero",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " seis dos ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "dos",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "- uno cero cinco- cero",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "; ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "y",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " ",
+     "b": true,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "{{name}}",
+     "b": true,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": ", de ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "{{ageWords}}",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " años de edad,",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "{{occupation}}",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "  del domicilio de {{municipio}}",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " departamento de ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "{{departamento}}",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": ", a quien no conozco, pero identifico por medi",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "o de su ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "Documento ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "Único",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "de Identidad",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "que he tenido a la vista número  ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "{{duiWords}}",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " , con Número de Identificación Tributaria  ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "{{duiWords}}",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "; ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "Y ME DICEN",
+     "b": true,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": ": Que las firmas que aparecen al calce del documento que antecede y que se leen: ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "\"Ilegible\" e \"Ilegible\"",
+     "b": true,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " son suyas y como tales las reconocen por haber sido puestas de su puño y letra así como las obligaciones allí expresadas. Tal documento se refiere a un contrato de compra venta a plazos de una motocicleta ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "NUEVA",
+     "b": true,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " de las siguientes características: ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "póliza número ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "{{polizaWords}}",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "País de Origen: ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "INDIA",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "; Marca: ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "TVS",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " Año: ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "{{motoYearWords}}",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "; Clase: ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "MOTOCICLETA",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "; Tipo: ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "DEPORTIVA",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "; Modelo: ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "{{modelWords}}",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "; Motor Número:",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "{{motorWords}}",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "; Chasis Número:",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "{{chasisWords}}",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "; color: ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "{{color}}",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " Capacidad: Un asiento para dos personas; Combustible: GASOLINA. ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "El precio de la venta es de ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "{{priceWords}}",
+     "b": true,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " DOLARES DE LOS ESTADOS UNIDOS DE AMERICA",
+     "b": true,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": ", el cual pagará en las oficinas de la vendedora de la siguiente manera: por medio de una prima de  ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "{{primaWords}}",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " DOLARES DE L",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "OS ESTADOS UNIDOS DE AMERICA; y",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "{{monthsWords}}",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "cuotas de ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "{{paymentWords}}",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "  ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "DOLARES ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "DE LOS ESTADOS UNIDOS DE AMERICA",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": ",",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " ",
+     "b": false,
+     "size": 11,
+     "cs": -0.1
+    },
+    {
+     "t": "INTERES DEL SESENTA Y CUATRO POR CIENTO ANUAL,",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " cada una, con vencimiento la primera el día {{firstPaymentWords}}",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " y así sucesivamente los días {{payDayWords}}",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "de cada uno de los meses comprendidos dentro del plazo. El comprador, acepta la venta en las condiciones estipuladas y declara haber recibido a su entera satisfacción, inmediatamente después de haber probado y revisado cuidadosamente la motocicleta descrita, por lo que cualquier desperfecto que surja por la causa que fuere, sea por caso fortuito o fuerza mayor, correrán por su cuenta y riesgo, renuncia al derecho de denunciar los vicios ocultos y a la acción de saneamiento por vicios redhibitorios, lo mismo que por los defectos de funcionamiento. Declara además EL COMPRADOR que recibió los documentos ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "necesarios para asegurar el goce y uso de las motocicletas. La tradición del dominio queda condicionada a que el comprador pague en la forma convenida la totalidad del precio pactado, y además a que a la fecha del pago total del precio no tenga ninguna cuenta pendiente para con la Vendedora, en ningún otro concepto o causa. La vendedora entregará el original del contrato que se me presenta con una razón de cancelado con lo que se entenderá verificada la tradición del dominio. El plazo de la venta vencerá el ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "{{lastPaymentWords}}",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": ". Si el comprador incurriere en mora en el pago de una de las cuotas convenidas; si la motocicleta no fuere cuidada con esmero o lo ocultare, sufriere accidente o daño o si se destruyese aun por fuerza mayor o caso fortuito; si el comprador vendiere, enajenare o gravare la motocicleta antes de haber adquirido el dominio y sin el consentimiento de la vendedora; si lo condujere o permitiere que se conduzca la motocicleta fuera del país, sin el consentimiento de la Vendedora; si fuere embargado por terceros; y si incumpliere cualesquiera de las obligaciones señaladas en el presente contrato hará caducar el plazo y el comprador",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " reconocerá el interés",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "del",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "cinco",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " por ciento",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "mensual sobre las cuotas en mora, todo en concepto de cláusula penal. Los comparecientes me manifiestan además que ratifican todas las demás cláusulas contenidas en el contrato relacionado, por estar de acuerdo a sus voluntades. Yo, el Notario, DOY FE: ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "a)",
+     "b": true,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": " Que las firmas en referencia son auténticas por haberlas reconocido los comparecientes a mi presencia como suyas; ",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "b) ",
+     "b": true,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "DOY FE de ser legítima y suficiente la personería con que actúa el señor ",
+     "b": false,
+     "size": 11,
+     "cs": -0.15
+    },
+    {
+     "t": "KARLA ALEJANDRA SALINAS ALFARO ",
+     "b": true,
+     "size": 11,
+     "cs": -0.1
+    },
+    {
+     "t": "en nombre y representación de ",
+     "b": false,
+     "size": 11,
+     "cs": -0.15
+    },
+    {
+     "t": "MOTOPREMIUM",
+     "b": false,
+     "size": 11,
+     "cs": -0.15
+    },
+    {
+     "t": ", S.A. de C.V. por haber tenido a la vista ",
+     "b": false,
+     "size": 11,
+     "cs": -0.15
+    },
+    {
+     "t": "Testimonio de Escritura Pública de Poder Especial Administrativo, otorgado a su favor por el señor GERARDO VALIENTE ALVAREZ, en su calidad de Administrador Único Propietario y Representante Legal de la Sociedad, ",
+     "b": false,
+     "size": 11,
+     "cs": -0.1
+    },
+    {
+     "t": "Representante Legal de la Sociedad, en el Distrito de San Salvador y Capital de la República, Municipio de San ",
+     "b": false,
+     "size": 11,
+     "cs": -0.1
+    },
+    {
+     "t": "Salvador Centro, Departamento de San Salvador, a las catorce horas con cuarenta minutos, del día veintitrés de septiembre del año dos mil veintiséis",
+     "b": false,
+     "size": 11,
+     "cs": -0.1
+    },
+    {
+     "t": ", ante los oficios notariales de",
+     "b": false,
+     "size": 11,
+     "cs": -0.1
+    },
+    {
+     "t": " ROBERTO ENRIQUE HERNANDEZ VALENCIA",
+     "b": false,
+     "size": 11,
+     "cs": -0.1
+    },
+    {
+     "t": " ",
+     "b": false,
+     "size": 11,
+     "cs": -0.1
+    },
+    {
+     "t": "inscrito en el Registro de Comercio bajo el número SETECIENTOS NUEVE, del Libro DOS MIL DOSCIENTOS SETENTA, del Registro de Otros Contratos Mercantiles, en San Salvador, de fecha veintiocho de septiembre de dos mil veintiséis, concediéndole al compareciente amplias facultades para el otorgamiento de actos como el presente, en el poder relacionado se encuentra plenamente establecida y comprobada la existencia legal de la Sociedad, así como la personería jurídica del Representante Legal de la misma. Expliqué a los comparecientes los efectos legales de esta acta notarial que consta en dos hojas de papel simple y que se inició al pie del documento en mención, y leído que les hube íntegramente lo escrito, en un solo acto, ratificaron su contenido por estar redactado conforme su voluntad y firman conmigo, de todo lo cual DOY FE…",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.15
+    }
+   ]
+  },
+  {
+   "align": "left",
+   "indLeft": 0.0,
+   "firstLine": 0.0,
+   "line": 24.0,
+   "lineRule": "exact",
+   "after": 0.0,
+   "runs": []
+  },
+  {
+   "align": "left",
+   "indLeft": 0.0,
+   "firstLine": 0.0,
+   "line": 24.0,
+   "lineRule": "exact",
+   "after": 0.0,
+   "runs": []
+  },
+  {
+   "align": "left",
+   "indLeft": 0.0,
+   "firstLine": 0.0,
+   "line": 24.0,
+   "lineRule": "exact",
+   "after": 0.0,
+   "runs": [
+    {
+     "t": "   ________________________",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "\t",
+     "b": false,
+     "size": 11.0
+    },
+    {
+     "t": "                                                _________________________",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    }
+   ]
+  },
+  {
+   "align": "left",
+   "indLeft": 0.0,
+   "firstLine": 35.4,
+   "line": 24.0,
+   "lineRule": "exact",
+   "after": 0.0,
+   "runs": [
+    {
+     "t": "MOTOPREMIUM",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    },
+    {
+     "t": "\t",
+     "b": false,
+     "size": 11.0
+    },
+    {
+     "t": "\t",
+     "b": false,
+     "size": 11.0
+    },
+    {
+     "t": "\t",
+     "b": false,
+     "size": 11.0
+    },
+    {
+     "t": "\t",
+     "b": false,
+     "size": 11.0
+    },
+    {
+     "t": "\t",
+     "b": false,
+     "size": 11.0
+    },
+    {
+     "t": "\t",
+     "b": false,
+     "size": 11.0
+    },
+    {
+     "t": "COMPRADOR",
+     "b": false,
+     "size": 11.0,
+     "cs": -0.1
+    }
+   ]
+  }
+ ]
+}

@@ -142,8 +142,9 @@ credit_originals={'templates':{k:json.loads((TPL/f'{k}.json').read_text()) for k
 credit_docs+='\n'+(ROOT/'src/credit-originals.js').read_text().replace('/*CREDIT_ORIGINALS*/null',json.dumps(credit_originals,separators=(',',':')))
 # Entrega de la moto (los prepara tools/prep_delivery_templates.py)
 DLV=ROOT/'assets/delivery'
-delivery_docs={'templates':{k:json.loads((DLV/f'{k}.json').read_text()) for k in ('carta','matricula','exoneracion','compraventa')},
- 'layouts':{k:json.loads((DLV/f'{k}-layout.json').read_text()) for k in ('carta','matricula','exoneracion','compraventa')},
+DLV_DOCS={'carta':'carta','matricula':'matricula','exoneracion':'exoneracion','compraventa':'compraventa','compraventaCredito':'compraventa-credito'}
+delivery_docs={'templates':{k:json.loads((DLV/f'{n}.json').read_text()) for k,n in DLV_DOCS.items()},
+ 'layouts':{k:json.loads((DLV/f'{n}-layout.json').read_text()) for k,n in DLV_DOCS.items()},
  'fonts':json.loads((DLV/'gothic.json').read_text())}
 delivery_docs['layouts']['placa']=json.loads((DLV/'placa-layout.json').read_text())
 delivery_docs['layouts']['checklist']=json.loads((DLV/'checklist-layout.json').read_text())
