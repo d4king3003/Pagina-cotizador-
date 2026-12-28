@@ -1,7 +1,7 @@
 // Entrega de la moto: carta de entrega (4 hojas) y autorización para pago en línea del impuesto de primera matrícula.
 // Los datos de la moto (motor, chasis, póliza, color) se pegan desde SAP: como texto o como captura (se lee sin internet).
 const DELIVERY_DOCS=/*DELIVERY_DOCS*/null;
-const DELIVERY_TEXT=['creditId','clientId','name','dui','occupation','municipio','departamento','model','color','year','motor','chasis','poliza','prima','plan','payment','months','balance','deliveryDate','matriculaDate','purchaseDate','age','firstPayment'];
+const DELIVERY_TEXT=['creditId','clientId','name','dui','occupation','municipio','departamento','model','color','year','motor','chasis','poliza','prima','plan','payment','months','balance','deliveryDate','matriculaDate','purchaseDate','age','firstPayment','motoType'];
 const DELIVERY_KINDS={placa:{label:'Póliza (placa)',file:'Poliza placa',pdfOnly:true},carta:{label:'Carta de entrega',file:'Carta de entrega'},matricula:{label:'IPM',file:'IPM'},exoneracion:{label:'Carta de exoneración',file:'Carta de exoneracion'},compraventa:{label:'Compraventa',file:'Compraventa contado',contadoOnly:true},compraventaCredito:{label:'Compraventa a crédito',file:'Compraventa credito',creditOnly:true},checklist:{label:'Check list de entrega',file:'Check list de entrega',pdfOnly:true}};
 // Documentos que corresponden a la entrega: cada compraventa según el tipo de venta (contado o crédito).
 function deliveryKindsFor(f,saleType=f?.saleType){return Object.keys(DELIVERY_KINDS).filter(k=>(!DELIVERY_KINDS[k].contadoOnly||saleType==='contado')&&(!DELIVERY_KINDS[k].creditOnly||saleType!=='contado'));}
@@ -11,7 +11,7 @@ const DELIVERY_REQUIRED={
  placa:['poliza'],
  checklist:['name','dui','model','color','chasis','deliveryDate'],
  compraventa:['name','dui','age','occupation','municipio','departamento','poliza','year','model','motor','chasis','color','price','matriculaDate'],
- compraventaCredito:['name','dui','age','occupation','municipio','departamento','poliza','year','model','motor','chasis','color','price','prima','plan','payment','months','firstPayment','matriculaDate'],
+ compraventaCredito:['name','dui','age','occupation','municipio','departamento','poliza','year','model','motor','chasis','color','price','prima','plan','payment','months','firstPayment','deliveryDate'],
  exoneracion:['name','dui','occupation','municipio','departamento','model','color','motor','chasis','poliza','age','purchaseDate','deliveryDate']};
 const DELIVERY_LABELS={name:'nombre',dui:'DUI',occupation:'ocupación',municipio:'municipio',departamento:'departamento',model:'modelo',color:'color',year:'año',motor:'número de motor',chasis:'número de chasis',poliza:'número de póliza',price:'valor de venta',deliveryDate:'fecha de entrega',matriculaDate:'fecha del IPM',purchaseDate:'fecha de compra',age:'edad',prima:'prima',payment:'cuota',months:'plazo (meses)',plan:'plan (con su %)',firstPayment:'fecha de la primera cuota'};
 let deliveryDraft=null,deliveryDupChoice='',deliveryTrigger=null;
@@ -54,7 +54,7 @@ function ageFrom(birth,at=today()){const b=dateParts(birth),a=dateParts(at);if(!
 function dateParts(iso){const [y,m,d]=String(iso||'').split('-').map(Number);return y&&m&&d?{y,m,d}:null;}
 
 /* ---------- Datos ---------- */
-function emptyDelivery(){return {id:'',creditId:'',clientId:'',saleType:'credito',name:'',dui:'',occupation:'',municipio:'',departamento:'',model:'',color:'',year:'',motor:'',chasis:'',poliza:'',price:null,prima:'',plan:'',payment:'',months:'',balance:'',deliveryDate:today(),matriculaDate:today(),purchaseDate:today(),age:'',firstPayment:'',createdAt:'',updatedAt:''};}
+function emptyDelivery(){return {id:'',creditId:'',clientId:'',saleType:'credito',name:'',dui:'',occupation:'',municipio:'',departamento:'',model:'',color:'',year:'',motor:'',chasis:'',poliza:'',price:null,prima:'',plan:'',payment:'',months:'',balance:'',deliveryDate:today(),matriculaDate:today(),purchaseDate:today(),age:'',firstPayment:'',motoType:'',createdAt:'',updatedAt:''};}
 function deliveryFromCredit(f){
  const q=creditQuote(f),chosen=q.terms.find(t=>t.months===f.months);
  return {creditId:f.id,clientId:f.clientId||'',saleType:'credito',name:f.name,dui:f.dui,occupation:f.position||'',model:f.model||'',year:f.year||'',price:f.price??null,
@@ -69,6 +69,40 @@ function dateWordsUpper(iso){const d=dateParts(iso);return d?`${numberWords(d.d)
 // Misma fecha N meses después (si el mes es más corto, el último día de ese mes)
 function addMonthsISO(iso,n){const d=dateParts(iso);if(!d)return '';const t=new Date(Date.UTC(d.y,d.m-1+n,1)),last=new Date(Date.UTC(t.getUTCFullYear(),t.getUTCMonth()+1,0)).getUTCDate();return `${t.getUTCFullYear()}-${String(t.getUTCMonth()+1).padStart(2,'0')}-${String(Math.min(d.d,last)).padStart(2,'0')}`;}
 function deliveryFirstPayment(f){return f.firstPayment||addMonthsISO(f.deliveryDate||today(),1);}
+// Montos como los escribe el contrato de MotoPremium: «UN MIL DOSCIENTOS CON CINCUENTA CENTAVOS», «CERO»
+function contractMoney(v){const n=Math.round((Number(v)||0)*100),whole=Math.floor(n/100),c=n%100;if(!n)return 'CERO';return numberWords(whole).replace(/^MIL\b/,'UN MIL')+` CON ${numberWords(c)} CENTAVOS`;}
+function dateDel(iso){const d=dateParts(iso);return d?`${numberWords(d.d)} DE ${ES_MONTHS[d.m-1]} DEL ${numberWords(d.y)}`:'';}
+// Tipo de moto del contrato: las Apache y RTR son deportivas; las demás, turismo (se puede cambiar en el formulario)
+function deliveryMotoType(f){return cleanSpaces(f.motoType).toUpperCase()||(/APACHE|RTR|RONIN/i.test(f.model||'')?'DEPORTIVO':'TURISMO');}
+// Domicilio con la división de 2024: «del distrito de san miguel, municipio de san miguel centro, departamento de san miguel»
+function deliveryDomicilio(f){
+ const div=SV_DIVISION||{},m=svKey(f.municipio),dk=svKey(f.departamento);if(!m)return '';
+ const deps=Object.keys(div).sort((x,y)=>(svKey(y)===dk)-(svKey(x)===dk));
+ for(const d of deps)for(const [muni,dists] of Object.entries(div[d])){const dist=dists.find(x=>svKey(x)===m);if(dist)return `del distrito de ${dist}, municipio de ${muni}, departamento de ${d}`.toLowerCase();}
+ for(const d of deps)for(const muni of Object.keys(div[d]))if(svKey(muni)===m)return `del municipio de ${muni}, departamento de ${d}`.toLowerCase();
+ return `de ${cleanSpaces(f.municipio)}, departamento de ${cleanSpaces(f.departamento)}`.toLowerCase();
+}
+// Plan de la entrega: el del crédito unido; si no, el que coincide con «Plan seleccionado» (p. ej. «CINCO CINCO 47%»)
+function deliveryPlan(f){const cr=f.creditId?(db.creditForms||[]).find(x=>x.id===f.creditId):null;if(cr)return {plan:creditPlan(cr),credit:cr};
+ const t=cleanSpaces(f.plan).toUpperCase();return {plan:t?CREDIT_PLANS.find(p=>creditPlanName(p).toUpperCase()===t)||null:null,credit:null};}
+// Valores de la compraventa a crédito (formato de MotoPremium de diciembre 2026)
+function deliveryCreditSale(f,credit){
+ if(!credit)return {};
+ const {plan,credit:cr}=deliveryPlan(f),price=Number(f.price)||0,pay=deliveryAmount(f.payment),months=parseInt(f.months,10),first=deliveryFirstPayment(f),fp=dateParts(first);
+ const rp=plan?Math.round(plan.rate*100):parseInt((String(f.plan||'').match(/(\d{1,3})\s*%/)||[])[1],10);
+ // La prima del contrato no lleva los gastos de formalización: esos van en su propia frase
+ const fee=plan?creditFee(price,plan):0,primaRaw=deliveryAmount(f.prima),prima=cr&&cr.price?creditQuote(cr).prima:primaRaw==null?null:Math.max(0,Math.round((primaRaw-fee)*100)/100);
+ const pct=plan?.fee.mode==='percent'?numberWords(plan.fee.value).toLowerCase():'';
+ const feeClause=!plan||plan.fee.mode==='none'?'':pct?`gasto de formalización del ${pct} por ciento sobre valor de la motocicleta de registro y notariales, y `:`gasto de formalización de ${contractMoney(plan.fee.value)} DOLARES DE LOS ESTADOS UNIDOS DE AMERICA de registro y notariales, y `;
+ const feeClauseActa=!feeClause?'':pct?`gastos de formalización del ${pct} por ciento sobre el valor de la motocicleta de registros y notariales, y `:feeClause.replace('gasto ','gastos ').replace('de registro ','de registros ');
+ const age=String(f.age??'').trim();
+ return {rateWords:rp>0?numberWords(rp):'',feeClause,feeClauseActa,primaContract:prima==null?'':contractMoney(prima),paymentContract:pay==null?'':contractMoney(pay),
+  priceContract:f.price!=null&&f.price!==''?contractMoney(price):'',monthsWords:months>0?numberWords(months):'',
+  firstPaymentDel:dateDel(first),payDayLower:fp?numberWords(fp.d).toLowerCase():'',lastPaymentDel:months>0?dateDel(addMonthsISO(first,months-1)):'',contractDateDel:dateDel(f.deliveryDate),
+  ageWordsLower:/^\d{1,3}$/.test(age)?numberWords(Number(age)).toLowerCase():age.toLowerCase(),occupationLower:cleanSpaces(f.occupation).toLowerCase(),domicilio:deliveryDomicilio(f),
+  duiWordsLower:spellChars(f.dui).toLowerCase(),motoYearWordsLower:(/^\d{4}$/.test(String(f.year).trim())?numberWords(f.year):cleanSpaces(f.year)).toLowerCase(),
+  motoType:deliveryMotoType(f),modelSpelled:spellChars(f.model)};
+}
 function deliveryValues(f){
  // Si la entrega está unida a un crédito, la prima, la cuota, el plazo y el saldo salen del crédito tal como está hoy.
  const c=f.saleType==='credito'&&f.creditId?(db.creditForms||[]).find(x=>x.id===f.creditId):null;
@@ -83,11 +117,7 @@ function deliveryValues(f){
   duiWords:spellChars(f.dui),polizaWords:spellChars(f.poliza).replace(/ - /g,' - '),modelWords:modelWords(f.model),motorWords:spellChars(f.motor),chasisWords:spellChars(f.chasis),
   prima:credit?up(f.prima):'',plan:credit?up(f.plan):'',payment:credit?up(f.payment):'',months:credit?up(f.months):'',balance:credit?up(f.balance):'',
   xContado:credit?'':'X',xCredito:credit?'X':'',financiera:credit?'CREDIOPCIONES':'',
-  ...(()=>{const prima=deliveryAmount(f.prima),pay=deliveryAmount(f.payment),months=parseInt(f.months,10),first=deliveryFirstPayment(f),fp=dateParts(first);
-   // Interés anual del plan: el del crédito unido; si no, el % escrito en «Plan seleccionado»
-   const cr=f.creditId?(db.creditForms||[]).find(x=>x.id===f.creditId):null,rp=cr?Math.round(creditPlan(cr).rate*100):parseInt((String(f.plan||'').match(/(\d{1,3})\s*%/)||[])[1],10);
-   return {rateWords:credit&&rp>0?numberWords(rp):'',primaWords:credit&&prima!=null?centsWords(prima):'',paymentWords:credit&&pay!=null?centsWords(pay):'',monthsWords:credit&&months>0?numberWords(months):'',
-    firstPaymentWords:credit?dateWordsUpper(first):'',payDayWords:credit&&fp?numberWords(fp.d):'',lastPaymentWords:credit&&months>0?dateWordsUpper(addMonthsISO(first,months-1)):''};})(),
+  ...deliveryCreditSale(f,credit),
   docDateWords:dateWordsLower(f.deliveryDate),purchaseDateWords:dateWordsLower(f.purchaseDate||f.deliveryDate),age:String(f.age??'').trim(),ageWords:/^\d{1,3}$/.test(String(f.age??'').trim())?numberWords(Number(f.age)):up(f.age)};
 }
 function validateDeliveryForms(v){
@@ -209,10 +239,11 @@ function openDeliveryForm(id='',creditId=''){
  <h3 class="section-label">Cliente</h3>
  <div class="form-grid">${dIn('Nombre completo según DUI','name',f.name,{full:true,upper:true,max:150})}${dIn('DUI','dui',f.dui,{max:40,hint:'9 dígitos; el guion se pone solo'})}${dIn('Ocupación','occupation',f.occupation,{upper:true})}${dIn('Departamento','departamento',f.departamento,{upper:true,list:'sv-departamentos'})}${dIn('Municipio','municipio',f.municipio,{upper:true,list:'sv-municipios',hint:'Elegí primero el departamento: solo salen sus municipios.'})}${dIn('Edad','age',f.age,{max:3,hint:'Para la exoneración. Se calcula con la fecha de nacimiento del crédito.'})}</div>
  <h3 class="section-label">Venta</h3>
- <div class="form-grid">${dIn('Modelo','model',f.model,{list:'credit-models',upper:true})}${dIn('Valor de venta $','price',f.price,{type:'number',hint:'En la carta sale en letras.'})}
- <div class="delivery-credit-only form-grid full">${dIn('Prima o enganche','prima',f.prima)}${dIn('Plan seleccionado','plan',f.plan)}${dIn('Cuotas de','payment',f.payment)}${dIn('Plazo (meses)','months',f.months,{max:10})}${dIn('Saldo para financiar','balance',f.balance)}${dIn('Primera cuota','firstPayment',deliveryFirstPayment(f),{type:'date',hint:'Compraventa a crédito: de aquí sale el día de pago y el vencimiento del plazo.'})}</div>
+ <div class="form-grid">${dIn('Modelo','model',f.model,{list:'credit-models',upper:true})}${dIn('Tipo de moto','motoType',deliveryMotoType(f),{list:'moto-types',upper:true,max:30,hint:'Para la compraventa a crédito. Apache: DEPORTIVO; las demás: TURISMO.'})}${dIn('Valor de venta $','price',f.price,{type:'number',hint:'En la carta sale en letras.'})}
+ <div class="delivery-credit-only form-grid full">${dIn('Prima o enganche','prima',f.prima)}${dIn('Plan seleccionado','plan',f.plan)}${dIn('Cuotas de','payment',f.payment)}${dIn('Plazo (meses)','months',f.months,{max:10})}${dIn('Saldo para financiar','balance',f.balance)}${dIn('Primera cuota','firstPayment',deliveryFirstPayment(f),{type:'date',hint:'Compraventa a crédito: de aquí sale el día de pago y el vencimiento del plazo. El contrato lleva la fecha de entrega.'})}</div>
  ${dIn('Fecha de entrega','deliveryDate',f.deliveryDate,{type:'date',hint:'Fecha de la carta de entrega y de la exoneración.'})}${dIn('Fecha de compra','purchaseDate',f.purchaseDate||f.deliveryDate,{type:'date',hint:'Exoneración: «el día … adquirí una motocicleta».'})}${ipmDateField(f.matriculaDate)}</div>
  <datalist id="sv-municipios">${svMunicipioOptions(f.departamento)}</datalist>
+ <datalist id="moto-types"><option value="TURISMO"></option><option value="DEPORTIVO"></option></datalist>
  <datalist id="sv-departamentos">${SV_DEPARTAMENTOS.map(d=>`<option value="${esc(d)}"></option>`).join('')}</datalist>
  <datalist id="credit-models">${db.stock.filter(s=>s.active!==false).map(s=>`<option value="${esc(s.label)}"></option>`).join('')}</datalist>
  </form>`;

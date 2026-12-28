@@ -170,17 +170,6 @@ def prepare(src, kind):
     elif kind == 'compraventa':
         # El año de la fecha estaba escrito fijo («DOS MIL VEINTISEIS»): usa el año de la fecha del IPM.
         replace_text(root, 'DOS MIL VEINTISEIS', '{{yearWords}}', 2)
-    elif kind == 'compraventa-credito':
-        # El año de la moto va en letras; la fecha del contrato y del acta usan el año de la fecha del IPM
-        replace_text(root, '{{year}}', '{{motoYearWords}}')
-        replace_text(root, 'DOS MIL VEINTISEIS', '{{yearWords}}', 2)
-        # El interés anual depende del plan (64% era el del ejemplo: Promocional Cero Prima)
-        replace_text(root, 'SESENTA Y CUATRO POR CIENTO ANUAL', '{{rateWords}} POR CIENTO ANUAL', 2)
-        # «los días VEINTE de cada mes»: el día de pago es el de la primera cuota
-        replace_text(root, 'sucesivamente los días {{dayWords}}', 'sucesivamente los días {{payDayWords}}')
-        replace_text(root, 'la primera el día {{dayWords}}', 'la primera el día {{firstPaymentWords}}')
-        # En el acta notarial el domicilio repetía el departamento: va el municipio
-        replace_text(root, 'del domicilio de  {{departamento}}', 'del domicilio de {{municipio}}')
     elif kind == 'exoneracion':
         # Fechas y edad que en la plantilla estaban escritas fijas
         replace_text(root, 'seis de octubre de dos mil veintiseis', '{{docDateWords}}', 1)
@@ -483,7 +472,9 @@ def main():
         summary['placa'] = {'pages': 1}
     # Compraventa a crédito: igual que la de contado (solo texto, el panel la compone entera)
     if (src / 'compraventa-credito.docx').exists():
-        marked = prepare(src / 'compraventa-credito.docx', 'compraventa-credito')
+        # Formato nuevo de MotoPremium (dic. 2026): el Word viene de un PDF y se rearma en tools/prep_compraventa_credito.py
+        import prep_compraventa_credito
+        marked = prep_compraventa_credito.build(src / 'compraventa-credito.docx', replace_text)
         (OUT / 'compraventa-credito.json').write_text(json.dumps({'type': 'docx', 'entries': pack_entries(marked)}))
         lay = flow_layout(marked)
         (OUT / 'compraventa-credito-layout.json').write_text(json.dumps(lay, ensure_ascii=False, indent=1))
