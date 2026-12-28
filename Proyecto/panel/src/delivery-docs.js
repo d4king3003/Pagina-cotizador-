@@ -11,9 +11,9 @@ const DELIVERY_REQUIRED={
  placa:['poliza'],
  checklist:['name','dui','model','color','chasis','deliveryDate'],
  compraventa:['name','dui','age','occupation','municipio','departamento','poliza','year','model','motor','chasis','color','price','matriculaDate'],
- compraventaCredito:['name','dui','age','occupation','municipio','departamento','poliza','year','model','motor','chasis','color','price','prima','payment','months','firstPayment','matriculaDate'],
+ compraventaCredito:['name','dui','age','occupation','municipio','departamento','poliza','year','model','motor','chasis','color','price','prima','plan','payment','months','firstPayment','matriculaDate'],
  exoneracion:['name','dui','occupation','municipio','departamento','model','color','motor','chasis','poliza','age','purchaseDate','deliveryDate']};
-const DELIVERY_LABELS={name:'nombre',dui:'DUI',occupation:'ocupación',municipio:'municipio',departamento:'departamento',model:'modelo',color:'color',year:'año',motor:'número de motor',chasis:'número de chasis',poliza:'número de póliza',price:'valor de venta',deliveryDate:'fecha de entrega',matriculaDate:'fecha del IPM',purchaseDate:'fecha de compra',age:'edad',prima:'prima',payment:'cuota',months:'plazo (meses)',firstPayment:'fecha de la primera cuota'};
+const DELIVERY_LABELS={name:'nombre',dui:'DUI',occupation:'ocupación',municipio:'municipio',departamento:'departamento',model:'modelo',color:'color',year:'año',motor:'número de motor',chasis:'número de chasis',poliza:'número de póliza',price:'valor de venta',deliveryDate:'fecha de entrega',matriculaDate:'fecha del IPM',purchaseDate:'fecha de compra',age:'edad',prima:'prima',payment:'cuota',months:'plazo (meses)',plan:'plan (con su %)',firstPayment:'fecha de la primera cuota'};
 let deliveryDraft=null,deliveryDupChoice='',deliveryTrigger=null;
 const svKey=v=>String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
 // Opciones del municipio según el departamento elegido: los nombres de siempre (distritos) y los 44 municipios nuevos.
@@ -84,7 +84,9 @@ function deliveryValues(f){
   prima:credit?up(f.prima):'',plan:credit?up(f.plan):'',payment:credit?up(f.payment):'',months:credit?up(f.months):'',balance:credit?up(f.balance):'',
   xContado:credit?'':'X',xCredito:credit?'X':'',financiera:credit?'CREDIOPCIONES':'',
   ...(()=>{const prima=deliveryAmount(f.prima),pay=deliveryAmount(f.payment),months=parseInt(f.months,10),first=deliveryFirstPayment(f),fp=dateParts(first);
-   return {primaWords:credit&&prima!=null?centsWords(prima):'',paymentWords:credit&&pay!=null?centsWords(pay):'',monthsWords:credit&&months>0?numberWords(months):'',
+   // Interés anual del plan: el del crédito unido; si no, el % escrito en «Plan seleccionado»
+   const cr=f.creditId?(db.creditForms||[]).find(x=>x.id===f.creditId):null,rp=cr?Math.round(creditPlan(cr).rate*100):parseInt((String(f.plan||'').match(/(\d{1,3})\s*%/)||[])[1],10);
+   return {rateWords:credit&&rp>0?numberWords(rp):'',primaWords:credit&&prima!=null?centsWords(prima):'',paymentWords:credit&&pay!=null?centsWords(pay):'',monthsWords:credit&&months>0?numberWords(months):'',
     firstPaymentWords:credit?dateWordsUpper(first):'',payDayWords:credit&&fp?numberWords(fp.d):'',lastPaymentWords:credit&&months>0?dateWordsUpper(addMonthsISO(first,months-1)):''};})(),
   docDateWords:dateWordsLower(f.deliveryDate),purchaseDateWords:dateWordsLower(f.purchaseDate||f.deliveryDate),age:String(f.age??'').trim(),ageWords:/^\d{1,3}$/.test(String(f.age??'').trim())?numberWords(Number(f.age)):up(f.age)};
 }
@@ -271,7 +273,9 @@ function deliverySyncClient(next,rec,old){
  return true;
 }
 function deliveryError(msg){const el=$('delivery-error');if(el){el.textContent=msg;el.hidden=!msg;if(msg)el.scrollIntoView({block:'nearest'});}else if(msg)toast(msg,true);}
-function deliveryMissing(kind,f){return DELIVERY_REQUIRED[kind].filter(k=>f[k]===null||f[k]===undefined||String(f[k]).trim()==='');}
+function deliveryMissing(kind,f){const m=DELIVERY_REQUIRED[kind].filter(k=>f[k]===null||f[k]===undefined||String(f[k]).trim()==='');
+ // Compraventa a crédito: sin el % del plan no se puede escribir el interés
+ if(kind==='compraventaCredito'&&!m.includes('plan')&&f.saleType!=='contado'&&!deliveryValues(f).rateWords)m.push('plan');return m;}
 function deliveryCheck(kind,f){
  const missing=deliveryMissing(kind,f);
  if(missing.length){

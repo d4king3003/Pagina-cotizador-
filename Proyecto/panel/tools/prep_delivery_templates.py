@@ -174,6 +174,8 @@ def prepare(src, kind):
         # El año de la moto va en letras; la fecha del contrato y del acta usan el año de la fecha del IPM
         replace_text(root, '{{year}}', '{{motoYearWords}}')
         replace_text(root, 'DOS MIL VEINTISEIS', '{{yearWords}}', 2)
+        # El interés anual depende del plan (64% era el del ejemplo: Promocional Cero Prima)
+        replace_text(root, 'SESENTA Y CUATRO POR CIENTO ANUAL', '{{rateWords}} POR CIENTO ANUAL', 2)
         # «los días VEINTE de cada mes»: el día de pago es el de la primera cuota
         replace_text(root, 'sucesivamente los días {{dayWords}}', 'sucesivamente los días {{payDayWords}}')
         replace_text(root, 'la primera el día {{dayWords}}', 'la primera el día {{firstPaymentWords}}')

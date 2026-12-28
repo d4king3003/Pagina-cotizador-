@@ -531,7 +531,7 @@
      "cs": -0.1
     },
     {
-     "t": "INTERES DEL SESENTA Y CUATRO POR CIENTO ANUAL, cada",
+     "t": "INTERES DEL {{rateWords}} POR CIENTO ANUAL, cada",
      "b": false,
      "size": 11.0,
      "cs": -0.1
@@ -1498,7 +1498,7 @@
      "cs": -0.1
     },
     {
-     "t": "INTERES DEL SESENTA Y CUATRO POR CIENTO ANUAL,",
+     "t": "INTERES DEL {{rateWords}} POR CIENTO ANUAL,",
      "b": false,
      "size": 11.0,
      "cs": -0.1
