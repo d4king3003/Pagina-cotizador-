@@ -88565,17 +88565,18 @@ function bacRefresh(){
 const bacByDate=l=>[...(l||[])].sort((a,b)=>String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')));
 function bacSourcePicker(f,part){
  const opt=(v,label,sub)=>`<option value="${v}">${esc(label||'Sin nombre')} · ${esc(sub||'sin moto')}</option>`;
- const bac=bacByDate(db.bacForms).filter(x=>x.id!==f.id),cred=bacByDate(db.creditForms),flexi=bacByDate(db.flexiForms);
- const linked=new Set([...cred,...flexi,...(db.bacForms||[])].map(x=>x.clientId).filter(Boolean));
+ const bac=bacByDate(db.bacForms).filter(x=>x.id!==f.id),cred=bacByDate(db.creditForms),flexi=bacByDate(db.flexiForms),deliv=bacByDate(db.deliveryForms);
+ const linked=new Set([...cred,...flexi,...deliv,...(db.bacForms||[])].map(x=>x.clientId).filter(Boolean));
  const clients=[...(db.clients||[])].filter(c=>!c.archived).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
  const stockLabel=c=>db.stock.find(s=>s.id===c.stockId)?.label||'';
  const groups=[
   bac.length&&`<optgroup label="Crédito BAC ya ingresado (${part==='solicitud'?'abre esa solicitud':'trae todo lo de la solicitud'})">${bac.map(x=>opt('bac:'+esc(x.id),x.name,x.model)).join('')}</optgroup>`,
   cred.length&&`<optgroup label="Crediopciones">${cred.map(x=>opt('credit:'+esc(x.id),x.name,x.model)).join('')}</optgroup>`,
   flexi.length&&`<optgroup label="Monge · Flexi Cuotas">${flexi.map(x=>opt('flexi:'+esc(x.id),x.name,x.model)).join('')}</optgroup>`,
+  deliv.length&&`<optgroup label="Entregas de moto">${deliv.map(x=>opt('delivery:'+esc(x.id),x.name,[x.model,x.chasis&&'chasis '+x.chasis].filter(Boolean).join(' · '))).join('')}</optgroup>`,
   clients.length&&`<optgroup label="Clientes registrados">${clients.map(c=>opt('client:'+esc(c.id),c.name,(stockLabel(c)||c.phone||'')+(linked.has(c.id)?' · con crédito':''))).join('')}</optgroup>`].filter(Boolean);
  if(!groups.length)return '';
- const hint=part==='solicitud'?'Se copian los datos que ya tenga: nombre, DUI, teléfonos, dirección, trabajo, referencias, moto, precio, prima y plazo.':'Elegí la solicitud BAC del cliente y se traen sus datos; o copiá de otro crédito o cliente.';
+ const hint=part==='solicitud'?'Se copian los datos que ya tenga: nombre, DUI, teléfonos, dirección, trabajo, referencias, moto, precio, prima y plazo (de una entrega: también motor, chasis, color y póliza).':'Elegí la solicitud BAC del cliente y se traen sus datos; o copiá de otro crédito o cliente.';
  return `<div class="form-grid"><div class="field full"><label for="bf-source">Copiar datos de un cliente · opcional</label><select id="bf-source" data-bac-source="${part}"><option value="">Escribir a mano</option>${groups.join('')}</select><small>${hint} Solo se llenan los campos vacíos.</small></div></div>`;
 }
 function bacFromFlexi(c){
@@ -88585,12 +88586,17 @@ function bacFromFlexi(c){
  const address=[c.colonia,c.address].filter(Boolean).join(', ');
  return {name:c.name||'',dui:c.dui||'',phone:c.phone||'',phoneHome:c.phoneHome||'',phoneWork:c.phoneWork||'',email:c.email||'',address,municipio:c.municipio||'',departamento:c.departamento||'',company:c.company||'',area:c.cargo||'',model:c.model||'',year:String(c.year||''),price:c.price??null,down:c.down??null,months:c.months?String(c.months):'',refs};
 }
+function bacFromDelivery(d){
+ const num=v=>{const n=Number(String(v??'').replace(/[$,\s]/g,''));return v!==''&&v!==null&&v!==undefined&&Number.isFinite(n)?n:null;};
+ return {name:d.name||'',dui:d.dui||'',profession:d.occupation||'',duiMunicipio:d.municipio||'',duiDepartamento:d.departamento||'',model:d.model||'',year:String(d.year||''),color:d.color||'',motor:d.motor||'',chasis:d.chasis||'',poliza:d.poliza||'',deliveryDate:d.deliveryDate||'',motoType:d.motoType||'',price:num(d.price),down:num(d.prima),payment:num(d.payment),months:d.months?String(d.months):'',creditId:d.creditId||''};
+}
 function bacFromClient(c){
  const own=l=>bacByDate(l).find(x=>x.clientId===c.id);
  const merged={},put=d=>{for(const [k,v] of Object.entries(d||{}))if(k==='refs'){merged.refs??=bacBlankRefs();v.forEach((r,i)=>{for(const f of ['name','home','cell','office'])if(r[f]&&!merged.refs[i][f])merged.refs[i][f]=r[f];});}else if(v!==null&&v!==''&&(merged[k]===undefined||merged[k]===''||merged[k]===null))merged[k]=v;};
  const b=own(db.bacForms);if(b){const {id,createdAt,updatedAt,clientId,...rest}=b;put(rest);}
  const cr=own(db.creditForms);if(cr){put(bacFromCredit(cr));merged.creditId??=cr.id;}
  const fl=own(db.flexiForms);if(fl)put(bacFromFlexi(fl));
+ const dv=own(db.deliveryForms);if(dv)put(bacFromDelivery(dv));
  const st=db.stock.find(s=>s.id===c.stockId);
  put({name:c.name||'',dui:c.dui||'',phone:c.phone||'',email:c.email||'',model:st?.label||'',year:st?.year||'',price:st?.price??null});
  merged.clientId=c.id;return merged;
@@ -88599,6 +88605,7 @@ function bacSourceData(v){
  const [type,id]=String(v).split(/:(.*)/s);
  if(type==='credit'){const c=(db.creditForms||[]).find(x=>x.id===id);return c?{...bacFromCredit(c),creditId:c.id,clientId:c.clientId||''}:null;}
  if(type==='flexi'){const c=(db.flexiForms||[]).find(x=>x.id===id);return c?{...bacFromFlexi(c),clientId:c.clientId||''}:null;}
+ if(type==='delivery'){const d=(db.deliveryForms||[]).find(x=>x.id===id);return d?{...bacFromDelivery(d),clientId:d.clientId||''}:null;}
  if(type==='client'){const c=(db.clients||[]).find(x=>x.id===id);return c?bacFromClient(c):null;}
  return null;
 }
