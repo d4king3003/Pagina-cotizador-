@@ -42,7 +42,7 @@ def caracteristicas(docx):
             t.text = ''
 
     def set_after_colon(p, value):
-        # «CLIENTE : WENDY…»: se cambia el texto que sigue a los dos puntos
+        # «CLIENTE : (nombre)»: se cambia el texto que sigue a los dos puntos
         ts = [t for t in p.iter(W + 't')]
         k = next(i for i, t in enumerate(ts) if ':' in (t.text or ''))
         rest = [t for t in ts[k + 1:]]
