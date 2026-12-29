@@ -1,12 +1,24 @@
 // Créditos y entregas por pestañas: Crediopciones, Flexi Cuotas (Monge) y Entregas de moto en la misma pantalla.
 // El fondo translúcido se desliza hasta la pestaña elegida y el contenido entra desde el lado hacia el que te moviste.
-// Para sumar otra pestaña (Flexiplan, créditos back…) basta con agregarla a CREDIT_TABS con el selector de su sección.
+// Para sumar otra pestaña basta con agregarla a CREDIT_TABS con el selector de su sección.
+// Flexiplan y BAC todavía no tienen documentos: muestran una sección «próximamente» (CREDIT_SOON).
 const CREDIT_TABS=[
  {id:'crediopciones',label:'Crediopciones',sel:'.credit-panel:not(.flexi-panel):not(.delivery-panel)',count:()=>(db.creditForms||[]).filter(f=>typeof creditInMonth!=='function'||creditInMonth(f)).length,credits:true},
  {id:'flexi',label:'Flexi Cuotas',sub:'Monge',sel:'.flexi-panel',count:()=>(db.flexiForms||[]).filter(f=>typeof creditInMonth!=='function'||creditInMonth(f)).length,credits:true},
+ {id:'flexiplan',label:'Flexiplan',sel:'.soon-panel[data-soon="flexiplan"]',count:()=>null},
+ {id:'bac',label:'BAC',sel:'.soon-panel[data-soon="bac"]',count:()=>null},
  {id:'entregas',label:'Entregas de moto',short:'Entregas',sel:'.delivery-panel',count:()=>(db.deliveryForms||[]).length}
 ];
 let creditTab='crediopciones';
+const CREDIT_SOON=[
+ {id:'flexiplan',title:'Ingresar crédito · Flexiplan',text:'Todavía no tenemos los documentos de Flexiplan. Cuando los tengas, aquí vas a ingresar el crédito y preparar sus documentos, igual que en Crediopciones.'},
+ {id:'bac',title:'Ingresar crédito · BAC',text:'Todavía no tenemos los documentos de los créditos BAC. Cuando los tengas, aquí vas a ingresar el crédito y preparar sus documentos, igual que en Crediopciones.'}
+];
+function soonPanels(view){
+ if(!view.querySelector('.credit-panel'))return;
+ const html=CREDIT_SOON.map(t=>`<section class="card credit-panel soon-panel" data-soon="${t.id}" aria-labelledby="soon-${t.id}-title"><div class="card-head"><div><h2 id="soon-${t.id}-title">${esc(t.title)}</h2><p class="subtext">Próximamente</p></div><button class="btn btn-primary" type="button" disabled>+ Crédito ${esc(t.id==='bac'?'BAC':'Flexiplan')}</button></div><div class="empty compact">${icon('document')}<h3>Todavía sin documentos</h3><p>${esc(t.text)}</p></div></section>`).join('');
+ const del=view.querySelector('.delivery-panel');del?del.insertAdjacentHTML('beforebegin',html):view.insertAdjacentHTML('beforeend',html);
+}
 const reduceMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 function creditTabsPlace(list,animate){
@@ -35,7 +47,7 @@ function creditTabsShow(id,dir=0){
 }
 function creditTabsBar(view){
  const tabs=CREDIT_TABS.filter(t=>view.querySelector(t.sel));if(tabs.length<2)return;
- const bar=`<div class="ctabs"><div class="ctabs-list" role="tablist" aria-label="Créditos y entregas"><span class="ctabs-ind" aria-hidden="true"></span>${tabs.map(t=>`<button type="button" role="tab" id="ctab-${t.id}" data-tab="${t.id}" aria-controls="ctabpanel-${t.id}" aria-selected="false" tabindex="-1">${t.short?`<span class="ctab-full">${esc(t.label)}</span><span class="ctab-short">${esc(t.short)}</span>`:esc(t.label)}${t.sub?`<small>${esc(t.sub)}</small>`:''}<span class="ctabs-count">${t.count()}</span></button>`).join('')}</div></div>`;
+ const bar=`<div class="ctabs"><div class="ctabs-list" role="tablist" aria-label="Créditos y entregas"><span class="ctabs-ind" aria-hidden="true"></span>${tabs.map(t=>`<button type="button" role="tab" id="ctab-${t.id}" data-tab="${t.id}" aria-controls="ctabpanel-${t.id}" aria-selected="false" tabindex="-1">${t.short?`<span class="ctab-full">${esc(t.label)}</span><span class="ctab-short">${esc(t.short)}</span>`:esc(t.label)}${t.sub?`<small>${esc(t.sub)}</small>`:''}${(n=>n==null?'<span class="ctabs-soon">Pronto</span>':`<span class="ctabs-count">${n}</span>`)(t.count())}</button>`).join('')}</div></div>`;
  const head=view.querySelector(':scope > .page-heading');
  head?head.insertAdjacentHTML('afterend',bar):view.insertAdjacentHTML('afterbegin',bar);
  for(const t of tabs){const p=view.querySelector(t.sel);p.id=`ctabpanel-${t.id}`;p.setAttribute('role','tabpanel');p.setAttribute('aria-labelledby',`ctab-${t.id}`);p.tabIndex=-1;}
@@ -44,7 +56,7 @@ function creditTabsBar(view){
  if(typeof ResizeObserver==='function')new ResizeObserver(()=>creditTabsPlace(list,false)).observe(list);
  document.fonts?.ready?.then(()=>creditTabsPlace(list,false));
 }
-renderRequests=(base=>function(){base();const view=$('view-financieras');if(view)creditTabsBar(view);})(renderRequests);
+renderRequests=(base=>function(){base();const view=$('view-financieras');if(view){soonPanels(view);creditTabsBar(view);}})(renderRequests);
 // Al abrir Créditos y entregas el fondo se ubica cuando la pantalla ya se ve (antes mide 0)
 navigate=(base=>route=>{base(route);if(route==='financieras'){const l=document.querySelector('#view-financieras .ctabs-list');if(l)requestAnimationFrame(()=>creditTabsPlace(l,false));}})(navigate);
 function creditTabsGo(id){

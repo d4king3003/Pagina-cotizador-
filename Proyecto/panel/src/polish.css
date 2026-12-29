@@ -375,3 +375,7 @@ html[data-theme="dark"] .ctabs-list [role="tab"].is-active .ctabs-count{backgrou
 @media(prefers-reduced-motion:reduce){.ctabs-ind{transition:none}.ctab-short{display:none}
 .ctab-enter{animation:none}}
 @media(max-width:640px){.ctabs-list{display:flex;gap:2px;padding:4px}.ctabs-ind{top:4px;bottom:4px}.ctabs-list [role="tab"]{flex:1 0 auto;justify-content:center;gap:5px;padding:8px 8px;font-size:12.5px}.ctabs-count{min-width:18px;padding:0 5px;font-size:10.5px}.ctabs-list [role="tab"] small{display:none}.ctab-full{display:none}.ctab-short{display:inline}}
+
+.ctabs-soon{padding:1px 7px;border-radius:999px;font-size:10.5px;font-weight:700;letter-spacing:.02em;color:#8A5A00;background:#F3E3BF}
+html[data-theme="dark"] .ctabs-soon{color:#F0CF8C;background:#4A3A17}
+.soon-panel .btn[disabled]{opacity:.45;cursor:not-allowed}
