@@ -126,6 +126,9 @@ function validateDeliveryForms(v){
  const ids=new Set(),str=(s,max)=>typeof s==='string'&&s.length<=max;
  for(const f of v.deliveryForms){
   if(!f||typeof f.id!=='string'||!/^[\w-]{1,100}$/.test(f.id)||ids.has(f.id))throw new Error('Hay una entrega sin identificador válido o repetido.');ids.add(f.id);
+  // Entregas guardadas antes de que existieran campos nuevos (primera cuota, tipo de moto…): se completan vacíos
+  for(const k of DELIVERY_TEXT)if(f[k]===undefined||f[k]===null)f[k]='';else if(typeof f[k]==='number')f[k]=String(f[k]);
+  if(f.saleType===undefined)f.saleType='credito';if(f.price===undefined)f.price=null;
   if(!['credito','contado'].includes(f.saleType)||DELIVERY_TEXT.some(k=>!str(f[k],300))||!(f.price===null||(typeof f.price==='number'&&Number.isFinite(f.price)&&f.price>=0&&f.price<=1e10)))throw new Error('Hay una entrega con datos inválidos.');
  }
 }
@@ -196,7 +199,7 @@ async function handleSAPInput(dataTransfer){
 function deliveryPanel(){
  const list=[...(db.deliveryForms||[])].sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)));
  const rows=list.map(f=>`<tr><td><strong>${esc(f.name)}</strong><small>DUI ${esc(f.dui)} · ${f.saleType==='credito'?'Crédito':'Contado'} · entrega ${esc(fmtDate(f.deliveryDate))}</small></td><td>${esc(f.model||'—')}<small>${f.chasis?'Chasis '+esc(f.chasis):'Sin chasis'}${f.poliza?' · Póliza '+esc(f.poliza):''}</small></td><td><div class="table-actions credit-pdf-actions"><button class="btn" data-action="delivery-print-menu" data-id="${esc(f.id)}">Imprimir</button><button class="btn" data-action="delivery-word-menu" data-id="${esc(f.id)}" title="Descargar los Word originales llenos, para corregirlos a mano">Word</button><button class="btn" data-action="delivery-edit" data-id="${esc(f.id)}">Editar</button><button class="btn btn-quiet" data-action="delivery-delete" data-id="${esc(f.id)}" aria-label="Borrar entrega de ${esc(f.name)}">Borrar</button></div></td></tr>`).join('');
- return `<section class="card credit-panel delivery-panel" aria-labelledby="delivery-panel-title"><div class="card-head"><div><h2 id="delivery-panel-title">Entrega de la moto</h2><p class="subtext">Póliza, carta de entrega, IPM, exoneración y check list · pegá la captura de SAP.</p></div><button class="btn btn-primary" data-action="delivery-new">+ Nueva entrega</button></div>${list.length?`<div class="table-wrap"><table><thead><tr><th>Cliente</th><th>Moto</th><th><span class="sr-only">Documentos y acciones</span></th></tr></thead><tbody>${rows}</tbody></table></div>`:`<div class="empty compact">${icon('document')}<h3>Todavía no hay entregas</h3><p>Elegí un crédito ingresado (o una venta de contado) y pegá la captura de SAP.</p></div>`}</section>`;
+ return `<section class="card credit-panel delivery-panel" aria-labelledby="delivery-panel-title"><div class="card-head"><div><h2 id="delivery-panel-title">Entrega de la moto</h2><p class="subtext">Póliza, carta de entrega, IPM, exoneración y check list · pegá la captura de SAP.</p></div><button class="btn btn-primary" data-action="delivery-new">+ Nueva entrega</button></div>${list.length?`<div class="table-wrap"><table><thead><tr><th>Cliente</th><th>Moto</th><th><span class="sr-only">Documentos y acciones</span></th></tr></thead><tbody>${rows}</tbody></table></div>`:`<div class="empty compact">${icon('document')}<h3>Todavía no hay entregas</h3><p>Elegí un crédito ingresado (o una venta de contado) y pegá la captura de SAP.</p><p class="subtext">¿Tenías entregas y no aparecen? <button class="text-button" data-action="recover-missing">Recuperarlas</button></p></div>`}</section>`;
 }
 renderRequests=(base=>function(){base();$('view-financieras').insertAdjacentHTML('beforeend',deliveryPanel());})(renderRequests);
 

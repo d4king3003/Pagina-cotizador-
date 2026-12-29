@@ -75,6 +75,8 @@ function validateCreditForms(v){
  const refs=list=>Array.isArray(list)&&list.length<=10&&list.every(r=>r&&str(r.name,150)&&str(r.phone,50)&&str(r.relation,80));
  for(const f of v.creditForms){
   if(!f||typeof f.id!=='string'||!/^[\w-]{1,100}$/.test(f.id)||ids.has(f.id))throw new Error('Hay un crédito sin identificador válido o repetido.');ids.add(f.id);
+  // Créditos guardados antes de que existieran campos nuevos: se completan vacíos
+  for(const k of CREDIT_TEXT)if(f[k]===undefined)f[k]='';for(const k of CREDIT_NUMBERS)if(f[k]===undefined)f[k]=null;if(f.clientId===undefined)f.clientId='';
   if(!str(f.clientId,100)||!f.name?.trim()||!/^\d{8}-\d$/.test(f.dui)||CREDIT_TEXT.some(k=>!str(f[k],k==='detail'?5000:300))||CREDIT_NUMBERS.some(k=>!num(f[k]))||(f.plan!==undefined&&!CREDIT_PLANS.some(p=>p.id===f.plan))||!creditPlan(f).terms.includes(f.months)||!refs(f.famRefs)||!refs(f.friendRefs))throw new Error('Hay un crédito con datos inválidos.');
  }
 }
