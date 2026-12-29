@@ -53,14 +53,56 @@ function validateBacForms(v){
 }
 validateCreditForms=(base=>v=>{base(v);validateBacForms(v);})(validateCreditForms);
 
-/* ---------- Panel ---------- */
+/* ---------- Panel: pestañas Solicitud, Cotizador y Características ---------- */
+const BAC_PARTS=[
+ {id:'solicitud',label:'Solicitud',title:'Solicitud BAC',text:'Datos del cliente, trabajo y referencias. Sale la solicitud de 6 hojas lista para firmar.',add:'+ Nueva solicitud'},
+ {id:'cotizador',label:'Cotizador',title:'Cotizador para MotoBAC',text:'La carta que se envía junto con la solicitud: moto, especificaciones, precio, prima y cuota.',add:'+ Nuevo cotizador'},
+ {id:'caracteristicas',label:'Características',title:'Características de entrega',text:'Cuando el crédito está aprobado: pegá la captura de SAP y sale el documento en PDF o Word.',add:'+ Nuevas características'}];
+let bacPart='solicitud';
+function bacDocCell(f,part){
+ const miss=bacMissing(part,f);
+ return `<td>${miss.length?`<span class="bac-doc is-missing">Faltan ${miss.length}</span><small>${esc(miss.map(k=>BAC_LABELS[k]||k).slice(0,4).join(', '))}${miss.length>4?'…':''}</small>`:`<span class="bac-doc is-ok">${icon('check')}Listo</span>`}</td>`;
+}
+function bacRows(part,list){
+ return list.map(f=>{const c=bacCalc(f),id=esc(f.id),who=`<td><strong>${esc(f.name||'Sin nombre')}</strong><small>${f.dui?'DUI '+esc(f.dui):'Sin DUI'} · ${esc(fmtDate(String(f.updatedAt).slice(0,10)))}${f.mantis?' · Mantis '+esc(f.mantis):''}</small></td>`;
+  const moto=`<td>${f.model?esc(f.model):'<span class="subtext">Sin moto</span>'}<small>${f.year?esc(f.year)+' · ':''}${c.price?'$'+creditMoney(c.price):'Sin precio'}</small></td>`;
+  const edit=`<button class="btn" data-action="bac-edit" data-part="${part}" data-id="${id}">Editar</button>`;
+  if(part==='solicitud')return `<tr>${who}${moto}<td>${c.finance!==null?'$'+creditMoney(c.finance)+`<small>${esc(f.months||'—')} meses${f.payment?' · $'+creditMoney(f.payment):''}</small>`:'—'}</td>${bacDocCell(f,part)}${creditStatusCell(f,'bac')}<td><div class="table-actions credit-pdf-actions">${edit}<button class="btn btn-primary" data-action="bac-solicitud" data-id="${id}">Solicitud</button></div></td></tr>`;
+  if(part==='cotizador')return `<tr>${who}${moto}<td>${c.price?'Prima $'+creditMoney(c.down||0):'—'}<small>${f.months?esc(f.months)+' meses':''}${f.payment?' · $'+creditMoney(f.payment):''}</small></td>${bacDocCell(f,part)}<td><div class="table-actions credit-pdf-actions">${edit}<button class="btn btn-primary" data-action="bac-cotizador" data-id="${id}">Cotizador</button></div></td></tr>`;
+  return `<tr>${who}<td>${f.model?esc(f.model):'<span class="subtext">Sin moto</span>'}<small>${f.chasis?'Chasis '+esc(f.chasis):'Sin datos de SAP'}</small></td><td>${f.deliveryDate?esc(fmtDate(f.deliveryDate)):'—'}</td>${bacDocCell(f,part)}<td><div class="table-actions credit-pdf-actions">${edit}<button class="btn btn-primary" data-action="bac-car-pdf" data-id="${id}">PDF</button><button class="btn" data-action="bac-car-word" data-id="${id}">${icon('download')}Word</button></div></td></tr>`;
+ }).join('');
+}
+function bacSubPanel(t,list){
+ const head={solicitud:'<th>Cliente</th><th>Moto</th><th>A financiar</th><th>Documento</th><th>Estado</th>',cotizador:'<th>Cliente</th><th>Moto</th><th>Crédito</th><th>Documento</th>',caracteristicas:'<th>Cliente</th><th>Moto</th><th>Entrega</th><th>Documento</th>'}[t.id];
+ const empty=creditMonth&&(db.bacForms||[]).length?`<div class="empty compact">${icon('document')}<h3>No hay créditos BAC en ${esc(monthLabel(creditMonth))}</h3><p>Cambiá el mes arriba o tocá «Todos los meses».</p></div>`:`<div class="empty compact">${icon('document')}<h3>Todavía no hay ${t.id==='cotizador'?'cotizadores':t.id==='caracteristicas'?'características':'solicitudes'} BAC</h3><p>${esc(t.text)}</p></div>`;
+ return `<div class="bac-subpanel" role="tabpanel" id="bacpanel-${t.id}" aria-labelledby="bactab-${t.id}" data-part="${t.id}"${t.id===bacPart?'':' hidden'}><div class="bac-subhead"><div><h3>${esc(t.title)}</h3><p class="subtext">${esc(t.text)}</p></div><button class="btn btn-primary" data-action="bac-new" data-part="${t.id}">${esc(t.add)}</button></div>${list.length?`<div class="table-wrap"><table><thead><tr>${head}<th><span class="sr-only">Acciones</span></th></tr></thead><tbody>${bacRows(t.id,list)}</tbody></table></div>`:empty}</div>`;
+}
 function bacPanel(){
  const list=[...(db.bacForms||[])].filter(f=>typeof creditInMonth!=='function'||creditInMonth(f)).sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)));
- const rows=list.map(f=>{const c=bacCalc(f);const id=esc(f.id);return `<tr><td><strong>${esc(f.name||'Sin nombre')}</strong><small>DUI ${esc(f.dui||'—')} · ${esc(fmtDate(String(f.updatedAt).slice(0,10)))}${f.mantis?' · Mantis '+esc(f.mantis):''}</small></td><td>${f.model?esc(f.model):'<span class="subtext">Sin moto</span>'}<small>${c.price?'$'+creditMoney(c.price)+' · prima $'+creditMoney(c.down||0):'Sin precio'}</small></td><td>${c.finance!==null?'$'+creditMoney(c.finance)+`<small>${esc(f.months||'—')} meses${f.payment?' · $'+creditMoney(f.payment):''}</small>`:'—'}</td>${creditStatusCell(f,'bac')}<td><div class="table-actions credit-pdf-actions"><button class="btn" data-action="bac-edit" data-id="${id}">Editar</button><button class="btn" data-action="bac-solicitud" data-id="${id}">Solicitud</button><button class="btn" data-action="bac-cotizador" data-id="${id}">Cotizador</button>${rowMenu(`<button class="btn" data-action="bac-car-pdf" data-id="${id}">Características (PDF)</button><button class="btn" data-action="bac-car-word" data-id="${id}">Características (Word)</button>`)}</div></td></tr>`;}).join('');
- const empty=creditMonth&&(db.bacForms||[]).length?`<div class="empty compact">${icon('document')}<h3>No hay créditos BAC en ${esc(monthLabel(creditMonth))}</h3><p>Cambiá el mes arriba o tocá «Todos los meses».</p></div>`:`<div class="empty compact">${icon('document')}<h3>Todavía no hay créditos BAC</h3><p>Llená los datos del cliente y de la moto: salen la solicitud y el cotizador para MotoBAC. Cuando aprueben, pegá la captura de SAP para las características.</p></div>`;
- return `<section class="card credit-panel bac-panel" aria-labelledby="bac-panel-title"><div class="card-head"><div><h2 id="bac-panel-title">Ingresar crédito · BAC</h2><p class="subtext">MotoBAC · Solicitud, cotizador y características de entrega.</p></div><button class="btn btn-primary" data-action="bac-new">+ Crédito BAC</button></div>${list.length?`<div class="table-wrap"><table><thead><tr><th>Cliente</th><th>Moto</th><th>A financiar</th><th>Estado</th><th><span class="sr-only">Documentos y acciones</span></th></tr></thead><tbody>${rows}</tbody></table></div>`:empty}</section>`;
+ const tabs=`<div class="ctabs bac-subtabs-wrap"><div class="ctabs-list bac-subtabs" role="tablist" aria-label="Documentos del crédito BAC"><span class="ctabs-ind" aria-hidden="true"></span>${BAC_PARTS.map(t=>`<button type="button" role="tab" id="bactab-${t.id}" data-bac-part="${t.id}" aria-controls="bacpanel-${t.id}" aria-selected="${t.id===bacPart}" tabindex="${t.id===bacPart?0:-1}" class="${t.id===bacPart?'is-active':''}">${esc(t.label)}</button>`).join('')}</div></div>`;
+ return `<section class="card credit-panel bac-panel" aria-labelledby="bac-panel-title"><div class="card-head"><div><h2 id="bac-panel-title">Crédito BAC</h2><p class="subtext">MotoBAC · Primero la solicitud y el cotizador; cuando aprueben, las características.</p></div></div>${tabs}${BAC_PARTS.map(t=>bacSubPanel(t,list)).join('')}</section>`;
 }
-renderRequests=(base=>function(){base();const view=$('view-financieras');if(!view)return;const del=view.querySelector('.delivery-panel');del?del.insertAdjacentHTML('beforebegin',bacPanel()):view.insertAdjacentHTML('beforeend',bacPanel());})(renderRequests);
+function bacSubShow(part,dir=0){
+ const sec=document.querySelector('#view-financieras .bac-panel');if(!sec)return;
+ const list=sec.querySelector('.bac-subtabs'),motion=dir&&!(typeof reduceMotion==='function'&&reduceMotion());
+ bacPart=part;
+ for(const b of list.querySelectorAll('[role="tab"]')){const on=b.dataset.bacPart===part;b.setAttribute('aria-selected',on);b.tabIndex=on?0:-1;b.classList.toggle('is-active',on);}
+ for(const p of sec.querySelectorAll('.bac-subpanel')){const on=p.dataset.part===part;p.hidden=!on;if(on&&motion){p.classList.remove('ctab-enter');p.style.setProperty('--ctab-from',dir>0?'14px':'-14px');void p.offsetWidth;p.classList.add('ctab-enter');}}
+ if(typeof creditTabsPlace==='function')creditTabsPlace(list,!!motion);
+}
+function bacSubGo(part){const order=BAC_PARTS.map(t=>t.id),from=order.indexOf(bacPart),to=order.indexOf(part);if(to<0||part===bacPart)return;bacSubShow(part,to>from?1:-1);}
+renderRequests=(base=>function(){base();const view=$('view-financieras');if(!view)return;const del=view.querySelector('.delivery-panel');del?del.insertAdjacentHTML('beforebegin',bacPanel()):view.insertAdjacentHTML('beforeend',bacPanel());
+ const list=view.querySelector('.bac-subtabs');if(!list)return;
+ // El fondo se ubica cuando la pestaña BAC se ve (escondida mide 0)
+ if(typeof ResizeObserver==='function')new ResizeObserver(()=>{if(typeof creditTabsPlace==='function')creditTabsPlace(list,false);}).observe(list);
+})(renderRequests);
+document.addEventListener('click',e=>{const b=e.target.closest?.('.bac-subtabs [role="tab"]');if(b)bacSubGo(b.dataset.bacPart);});
+document.addEventListener('keydown',e=>{
+ const b=e.target.closest?.('.bac-subtabs [role="tab"]');if(!b)return;
+ const all=[...b.parentElement.querySelectorAll('[role="tab"]')],i=all.indexOf(b);
+ const j={ArrowRight:i+1,ArrowLeft:i-1,Home:0,End:all.length-1}[e.key];if(j===undefined)return;
+ e.preventDefault();const t=all[(j+all.length)%all.length];bacSubGo(t.dataset.bacPart);t.focus();
+});
 
 /* ---------- Formulario ---------- */
 function bIn(label,name,value,opts={}){const {type='text',full=false,hint='',list='',max=200,upper=false,mode='',half=false}=opts;return `<div class="field${full?' full':''}"><label for="bf-${name}">${esc(label)}</label><input id="bf-${name}" name="${name}" type="${type}" value="${esc(value??'')}" maxlength="${max}"${type==='number'?' min="0" step="0.01" inputmode="decimal"':''}${list?` list="${list}"`:''}${mode?` inputmode="${mode}"`:''}${upper?' class="delivery-upper" autocapitalize="characters"':''}>${hint?`<small>${hint}</small>`:''}</div>`;}
@@ -69,15 +111,21 @@ function bacRefRows(refs){
  const row=(r,i)=>`<div class="bac-ref"><span class="bac-ref-kind">${i<2?'Personal '+(i+1):'Familiar'}</span><input name="ref-${i}-name" value="${esc(r.name)}" placeholder="Nombre completo" aria-label="Referencia ${i<2?'personal '+(i+1):'familiar'}: nombre" maxlength="150"><input name="ref-${i}-cell" value="${esc(r.cell)}" placeholder="Celular" aria-label="Celular" inputmode="tel" maxlength="40"><input name="ref-${i}-home" value="${esc(r.home)}" placeholder="Tel. casa" aria-label="Teléfono de casa" inputmode="tel" maxlength="40"><input name="ref-${i}-office" value="${esc(r.office)}" placeholder="Tel. oficina" aria-label="Teléfono de oficina" inputmode="tel" maxlength="40"></div>`;
  return `<div class="field full"><span class="field-label">Referencias (todas obligatorias en la solicitud)</span><div class="bac-refs">${refs.map(row).join('')}</div></div>`;
 }
-function openBacForm(id=''){
+function openBacForm(id='',part=bacPart){
+ if(!BAC_PARTS.some(t=>t.id===part))part='solicitud';
  const f=id?{...emptyBac(),...(db.bacForms||[]).find(x=>x.id===id)}:emptyBac();
+ if(part==='cotizador'&&f.model&&!f.cilindrada){const sp=bacSpecsFor(f.model,f.id);if(sp)for(const k of BAC_SPECS)if(sp[k])f[k]=sp[k];}
  const refs=bacBlankRefs().map((r,i)=>({...r,...(f.refs||[])[i]}));
- bacDraft={id:f.id};
+ bacDraft={id:f.id,part};
  const credits=[...(db.creditForms||[])].sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)));
  const creditOpts=`<option value="">Sin elegir (escribir a mano)</option>`+credits.map(c=>`<option value="${esc(c.id)}"${c.id===f.creditId?' selected':''}>${esc(c.name)} · ${esc(c.model||'sin moto')}</option>`).join('');
  const deps=typeof SV_DEPARTAMENTOS!=='undefined'?SV_DEPARTAMENTOS.map(d=>d.toUpperCase()):[];
- const body=`<form id="bac-form" class="credit-form delivery-form bac-form" novalidate><p class="form-error" id="bac-error" hidden></p>
- ${credits.length?`<div class="form-grid"><div class="field full"><label for="bf-creditId">Copiar de un crédito de Crediopciones · opcional</label><select id="bf-creditId" name="creditId">${creditOpts}</select><small>Se copian nombre, DUI, nacimiento, celular, dirección, trabajo, referencias, moto, precio, prima y plazo.</small></div></div>`:'<input type="hidden" name="creditId" value="">'}
+ // En el cotizador y las características se puede seguir con un cliente BAC ya ingresado (la solicitud de ese cliente)
+ const others=[...(db.bacForms||[])].filter(x=>x.id!==f.id).sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)));
+ const pick=!id&&part!=='solicitud'&&others.length?`<div class="form-grid"><div class="field full"><label for="bf-bacPick">Usar un cliente BAC ya ingresado · opcional</label><select id="bf-bacPick" data-bac-pick="${part}"><option value="">Nuevo (escribir a mano)</option>${others.map(x=>`<option value="${esc(x.id)}">${esc(x.name||'Sin nombre')} · ${esc(x.model||'sin moto')}</option>`).join('')}</select><small>Se abre con los datos que ya tiene: solo completás lo que falta.</small></div></div>`:'';
+ const who=`<div class="form-grid">${bIn('Nombre del cliente','name',f.name,{full:true,upper:true,max:150})}</div>`;
+ const sections={
+  solicitud:` ${credits.length?`<div class="form-grid"><div class="field full"><label for="bf-creditId">Copiar de un crédito de Crediopciones · opcional</label><select id="bf-creditId" name="creditId">${creditOpts}</select><small>Se copian nombre, DUI, nacimiento, celular, dirección, trabajo, referencias, moto, precio, prima y plazo.</small></div></div>`:'<input type="hidden" name="creditId" value="">'}
  <h3 class="section-label">Moto y crédito</h3>
  <div class="form-grid">${bIn('Moto','model',f.model,{list:'bac-models',upper:true,hint:'Elegí la moto del inventario y se ponen el precio y el año.'})}${bIn('Año','year',f.year,{max:10,mode:'numeric'})}
   ${bIn('Precio de contado $','price',f.price,{type:'number'})}${bIn('Prima $','down',f.down,{type:'number'})}
@@ -104,35 +152,49 @@ function openBacForm(id=''){
  <div class="form-grid">${bacRefRows(refs)}${bRadio('¿Contribuye impuesto de renta en otro país? (autocertificación)','autocert',f.autocert,[['no','NO'],['si','SÍ']],true)}</div>
  <h3 class="section-label">Tus datos (solicitud)</h3>
  <div class="form-grid">${bIn('Ejecutivo / vendedor','asesor',f.asesor,{})}${bIn('Teléfono del ejecutivo','asesorTel',f.asesorTel,{type:'tel',max:60})}${bIn('Distribuidora','distribuidora',f.distribuidora,{upper:true})}${bIn('Sucursal','sucursal',f.sucursal,{upper:true})}${bIn('Nota al final de la solicitud','nota',f.nota,{full:true,upper:true,max:200,hint:'Se guardan para el siguiente crédito.'})}</div>
- <h3 class="section-label">Cotizador para MotoBAC</h3>
+`,
+  cotizador:`${pick}<h3 class="section-label">Cliente y moto</h3>${who}<div class="form-grid">${bIn('Fecha de la carta','solicitudDate',f.solicitudDate||today(),{type:'date'})}</div>
+ <div class="form-grid">${bIn('Moto','model',f.model,{list:'bac-models',upper:true,hint:'Elegí la moto del inventario y se ponen el precio y el año.'})}${bIn('Año','year',f.year,{max:10,mode:'numeric'})}
+  ${bIn('Precio de contado $','price',f.price,{type:'number'})}${bIn('Prima $','down',f.down,{type:'number'})}
+  ${bIn('Plazo en meses','months',f.months,{max:10,mode:'numeric'})}${bIn('Cuota $','payment',f.payment,{type:'number',hint:'La que te da MotoBAC.'})}
+  <p class="field full flexi-calc" id="bac-calc" aria-live="polite"></p>
+</div> <h3 class="section-label">Cotizador para MotoBAC</h3>
  <div class="form-grid">${bIn('Ejecutivo de MotoBAC (a quién va la carta)','ejecutivoBac',f.ejecutivoBac,{upper:true,max:150})}${bIn('Contado especial $ · opcional','contado',f.contado,{type:'number',hint:'Vacío = el precio de contado'})}${bIn('Teléfonos en la firma','quoteTel',f.quoteTel,{max:120,hint:'Ej.: Tel. 2222-2222 ext. 123 ; Móvil 7777-7777'})}
   ${bIn('Tipo','tipo',f.tipo,{upper:true})}${bIn('Cilindrada','cilindrada',f.cilindrada,{upper:true})}${bIn('Motor','motorSpec',f.motorSpec,{upper:true})}${bIn('Combustible','combustible',f.combustible,{upper:true})}${bIn('Rendimiento','rendimiento',f.rendimiento,{upper:true})}${bIn('Arranque','arranque',f.arranque,{upper:true})}${bIn('Transmisión','transmision',f.transmision,{upper:true})}${bIn('Freno delantero','frenoD',f.frenoD,{upper:true})}${bIn('Freno trasero','frenoT',f.frenoT,{upper:true})}${bIn('Entrega (en el cotizador)','entrega',f.entrega,{upper:true})}
   ${bIn('Incluye','incluye',f.incluye,{full:true,upper:true,max:200})}${bIn('Garantía','garantia',f.garantia,{full:true,max:120,hint:'Las especificaciones se recuerdan para el siguiente crédito con la misma moto.'})}</div>
- <h3 class="section-label">Características de entrega (cuando aprueben)</h3>
+`,
+  caracteristicas:`${pick}<h3 class="section-label">Cliente</h3><div class="form-grid">${bIn('Nombre del cliente','name',f.name,{full:true,upper:true,max:150})}${bIn('N.º de solicitud Mantis','mantis',f.mantis,{max:40})}${bIn('Moto','model',f.model,{list:'bac-models',upper:true})}${bIn('Año','year',f.year,{max:10,mode:'numeric'})}</div> <h3 class="section-label">Datos de SAP</h3>
  <div class="delivery-sap" id="bac-sap" tabindex="0" role="button" aria-describedby="bac-sap-help">${icon('document')}<div><strong>Pegá aquí la captura de SAP (Ctrl+V)</strong><span id="bac-sap-help">Se leen motor, chasis, color, año y póliza. También podés tocar para elegir la imagen.</span></div><input type="file" id="bac-sap-file" accept="image/*" hidden></div>
  <p class="delivery-sap-status" id="bac-sap-status" role="status" aria-live="polite" hidden></p>
  <div class="form-grid">${bIn('Fecha de entrega','deliveryDate',f.deliveryDate,{type:'date'})}${bIn('Tipo de moto','motoType',f.motoType,{upper:true,list:'moto-types',hint:'Vacío: DEPORTIVO para Apache y Ronin, TURISMO para las demás.'})}
   ${bIn('Motor','motor',f.motor,{upper:true,max:40})}${bIn('Chasis','chasis',f.chasis,{upper:true,max:40})}${bIn('Color','color',f.color,{upper:true})}${bIn('Póliza','poliza',f.poliza,{max:40})}${bIn('Fecha de la póliza','polizaDate',f.polizaDate,{type:'date'})}${bIn('Capacidad','capacidad',f.capacidad,{upper:true})}</div>
+`};
+ const body=`<form id="bac-form" class="credit-form delivery-form bac-form" data-part="${part}" novalidate><p class="form-error" id="bac-error" hidden></p>
+ ${sections[part]}
  <datalist id="bac-models">${db.stock.filter(s=>s.active!==false).map(s=>`<option value="${esc(s.label)}"></option>`).join('')}</datalist>
  <datalist id="bac-deps">${deps.map(d=>`<option value="${esc(d)}"></option>`).join('')}</datalist>
  <datalist id="bac-civil"><option value="SOLTERO"></option><option value="SOLTERA"></option><option value="CASADO"></option><option value="CASADA"></option><option value="ACOMPAÑADO"></option><option value="ACOMPAÑADA"></option><option value="DIVORCIADO"></option><option value="VIUDO"></option></datalist>
  <datalist id="moto-types"><option value="TURISMO"></option><option value="DEPORTIVO"></option></datalist>
  </form>`;
- const actions=`${id?`<button class="btn btn-quiet modal-delete" data-action="bac-delete" data-id="${esc(id)}">Borrar crédito</button>`:''}<button class="btn" data-close>Cancelar</button><button class="btn" data-action="bac-save-solicitud">Solicitud</button><button class="btn" data-action="bac-save-cotizador">Cotizador</button><button class="btn" data-action="bac-save-car-pdf">Características</button><button class="btn" data-action="bac-save-car-word">${icon('download')}Word</button><button class="btn btn-primary" type="submit" form="bac-form">Guardar</button>`;
- openModal(id?'Editar crédito BAC':'Crédito BAC',body,actions,880);
+ const docBtn={solicitud:'<button class="btn" data-action="bac-save-solicitud">Guardar y ver solicitud</button>',cotizador:'<button class="btn" data-action="bac-save-cotizador">Guardar y ver cotizador</button>',caracteristicas:`<button class="btn" data-action="bac-save-car-pdf">Guardar y ver PDF</button><button class="btn" data-action="bac-save-car-word">${icon('download')}Word</button>`}[part];
+ const actions=`${id?`<button class="btn btn-quiet modal-delete" data-action="bac-delete" data-id="${esc(id)}">Borrar crédito</button>`:''}<button class="btn" data-close>Cancelar</button>${docBtn}<button class="btn btn-primary" type="submit" form="bac-form">Guardar</button>`;
+ const title=BAC_PARTS.find(t=>t.id===part).title;
+ openModal((id?'Editar · ':'')+title,body,actions,860);
  bacRefresh();
 }
 function readBacForm(form){
  const fd=new FormData(form),text=k=>String(fd.get(k)??'').trim().replace(/\s+/g,' ');
- const r={};for(const k of BAC_TEXT)if(k!=='clientId')r[k]=text(k);
- for(const k of ['name','model','profession','nationality','birthCountry','duiMunicipio','duiDepartamento','civil','spouse','address','casa','ciudad','municipio','departamento','company','activity','area','jobTime','oCasa','oCiudad','oMunicipio','oDepartamento','distribuidora','sucursal','nota','ejecutivoBac','motoType','motor','chasis','color','capacidad',...BAC_SPECS,'incluye'])r[k]=r[k].toUpperCase();
- r.email=r.email.toLowerCase();
- if(!['salario','empresario','remesas'].includes(r.incomeType))r.incomeType='';
- if(!['gobierno','planillera','particular'].includes(r.companyType))r.companyType='';
- r.autocert=r.autocert==='si'?'si':'no';
- r.refs=bacBlankRefs().map((x,i)=>({name:text(`ref-${i}-name`),home:text(`ref-${i}-home`),cell:text(`ref-${i}-cell`),office:text(`ref-${i}-office`)}));
- for(const k of BAC_NUMBERS){const raw=text(k);r[k]=raw===''?null:Math.round(Number(raw)*100)/100;if(r[k]!==null&&(!Number.isFinite(r[k])||r[k]<0))throw Error({price:'Revisá el precio de contado.',down:'Revisá la prima.',payment:'Revisá la cuota.',contado:'Revisá el contado especial.'}[k]);}
- if(r.price!==null&&r.down!==null&&r.down>r.price)throw Error('La prima no puede ser mayor que el precio.');
+ // Solo los campos de este formulario (solicitud, cotizador o características): lo demás del crédito no se toca
+ const has=k=>!!form.elements[k];
+ const r={};for(const k of BAC_TEXT)if(k!=='clientId'&&has(k))r[k]=text(k);
+ for(const k of ['name','model','profession','nationality','birthCountry','duiMunicipio','duiDepartamento','civil','spouse','address','casa','ciudad','municipio','departamento','company','activity','area','jobTime','oCasa','oCiudad','oMunicipio','oDepartamento','distribuidora','sucursal','nota','ejecutivoBac','motoType','motor','chasis','color','capacidad',...BAC_SPECS,'incluye'])if(k in r)r[k]=r[k].toUpperCase();
+ if('email' in r)r.email=r.email.toLowerCase();
+ if('incomeType' in r&&!['salario','empresario','remesas'].includes(r.incomeType))r.incomeType='';
+ if('companyType' in r&&!['gobierno','planillera','particular'].includes(r.companyType))r.companyType='';
+ if('autocert' in r)r.autocert=r.autocert==='si'?'si':'no';
+ if(has('ref-0-name'))r.refs=bacBlankRefs().map((x,i)=>({name:text(`ref-${i}-name`),home:text(`ref-${i}-home`),cell:text(`ref-${i}-cell`),office:text(`ref-${i}-office`)}));
+ for(const k of BAC_NUMBERS.filter(has)){const raw=text(k);r[k]=raw===''?null:Math.round(Number(raw)*100)/100;if(r[k]!==null&&(!Number.isFinite(r[k])||r[k]<0))throw Error({price:'Revisá el precio de contado.',down:'Revisá la prima.',payment:'Revisá la cuota.',contado:'Revisá el contado especial.'}[k]);}
+ if(r.price!=null&&r.down!=null&&r.down>r.price)throw Error('La prima no puede ser mayor que el precio.');
  if(r.dui)r.dui=normalizeDUI(r.dui);
  if(r.nit&&/^\d{9}$/.test(r.nit.replace(/\D/g,''))&&!r.nit.includes('-'))r.nit=normalizeDUI(r.nit);
  return r;
@@ -147,11 +209,11 @@ function bacSyncClient(next,rec,isNew,choice=''){
 }
 function saveBacForm(){
  const form=$('bac-form');if(!form)return null;
- let rec;try{rec=readBacForm(form);if(!rec.name&&!rec.dui)throw Error('Escribí el nombre o el DUI del cliente.');}catch(err){bacError(err.message);return null;}
+ let rec;try{rec=readBacForm(form);if(!rec.name&&!rec.dui&&!rec.model)throw Error('Escribí el nombre del cliente.');}catch(err){bacError(err.message);return null;}
  const next=clone(db);next.bacForms??=[];const now=new Date().toISOString();
  const old=next.bacForms.find(f=>f.id===bacDraft?.id);
  if(old){Object.assign(old,rec,{updatedAt:now});rec=old;}
- else{rec=Object.assign({id:uid(),createdAt:now,updatedAt:now},rec);next.bacForms.push(rec);bacDraft={id:rec.id};}
+ else{const base=emptyBac();delete base.id;rec=Object.assign(base,{id:uid(),createdAt:now,updatedAt:now},rec);next.bacForms.push(rec);bacDraft={...bacDraft,id:rec.id};}
  const linked=rec.clientId&&next.clients.some(c=>c.id===rec.clientId);
  if(!linked&&rec.name){const m=bacDupChoice?null:clientDupMatch(rec,next);if(m){bacError('');clientDupConfirm(m,'bac');return null;}}
  bacSyncClient(next,rec,!old,linked?'':bacDupChoice);bacDupChoice='';
@@ -161,7 +223,7 @@ function saveBacForm(){
 }
 function bacRefresh(){
  const form=$('bac-form');if(!form)return;
- const p=Number(form.price.value)||0,d=Number(form.down.value)||0,calc=$('bac-calc');
+ const calc=$('bac-calc');if(!calc||!form.price)return;const p=Number(form.price.value)||0,d=Number(form.down?.value)||0;
  if(calc)calc.textContent=p?`Monto a financiar: $${creditMoney(Math.max(0,p-d))}${p?` · prima ${Math.round(d/p*100)}%`:''}`:'Poné el precio y la prima: el monto a financiar se calcula solo.';
 }
 function bacFromCredit(c){
@@ -179,7 +241,8 @@ const bacUp=s=>String(s||'').toUpperCase();
 function bacMissing(kind,f){return BAC_REQUIRED[kind].filter(k=>f[k]===null||f[k]===undefined||String(f[k]).trim()==='');}
 function bacCheck(kind,f,label){
  const miss=bacMissing(kind,f);if(!miss.length)return true;
- if(!($('modal').open&&$('bac-form'))&&f.id)openBacForm(f.id);
+ const part=kind==='caracteristicas'?'caracteristicas':kind;
+ if(!($('modal').open&&$('bac-form')?.dataset.part===part)&&f.id)openBacForm(f.id,part);
  bacError(`Para ${label} faltan: ${miss.map(k=>BAC_LABELS[k]||k).join(', ')}.`);
  const form=$('bac-form');if(form){form.querySelectorAll('.credit-missing').forEach(el=>el.classList.remove('credit-missing'));for(const k of miss)form.elements[k]?.classList.add('credit-missing');form.elements[miss[0]]?.focus({preventScroll:true});}
  toast(`Faltan ${miss.length} ${miss.length===1?'dato':'datos'} para ${label}.`,true);return false;
@@ -373,10 +436,11 @@ document.addEventListener('change',e=>{
  const form=e.target.closest?.('#bac-form');if(!form)return;
  if(e.target.name==='creditId'&&e.target.value){const c=(db.creditForms||[]).find(x=>x.id===e.target.value);if(c){const data=bacFromCredit(c);for(const [k,v] of Object.entries(data))if(k!=='refs'&&form.elements[k]&&v!==null&&v!==''&&!form.elements[k].value)form.elements[k].value=v;
   data.refs.forEach((r,i)=>{for(const k of ['name','home','cell','office']){const el=form.elements[`ref-${i}-${k}`];if(el&&r[k]&&!el.value)el.value=r[k];}});}}
- if(e.target.name==='dui'&&!form.nit.value&&e.target.value.replace(/\D/g,'').length===9)form.nit.value=normalizeDUI(e.target.value);
+ if(e.target.matches?.('[data-bac-pick]')){if(e.target.value)openBacForm(e.target.value,e.target.dataset.bacPick);return;}
+ if(e.target.name==='dui'&&form.nit&&!form.nit.value&&e.target.value.replace(/\D/g,'').length===9)form.nit.value=normalizeDUI(e.target.value);
  if(e.target.name==='model'){
-  const s=db.stock.find(s=>s.label.toUpperCase()===e.target.value.trim().toUpperCase());if(s){if(s.price&&!form.price.value)form.price.value=s.price;if(s.year&&!form.year.value)form.year.value=s.year;}
-  const sp=bacSpecsFor(e.target.value,bacDraft?.id);if(sp)for(const k of BAC_SPECS)if(sp[k]&&!form.elements[k].value)form.elements[k].value=sp[k];
+  const s=db.stock.find(s=>s.label.toUpperCase()===e.target.value.trim().toUpperCase());if(s){if(s.price&&form.price&&!form.price.value)form.price.value=s.price;if(s.year&&form.year&&!form.year.value)form.year.value=s.year;}
+  const sp=bacSpecsFor(e.target.value,bacDraft?.id);if(sp)for(const k of BAC_SPECS)if(sp[k]&&form.elements[k]&&!form.elements[k].value)form.elements[k].value=sp[k];
  }
  bacRefresh();
 });
@@ -393,8 +457,8 @@ document.addEventListener('click',e=>{
  const b=e.target.closest?.('[data-action^="bac-"]');if(!b)return;
  const action=b.dataset.action,id=b.dataset.id,rec=()=>(db.bacForms||[]).find(f=>f.id===id);
  const run=(f,what)=>{if(!f)return;if(what==='solicitud')bacOpenSolicitud(f);else if(what==='cotizador')bacOpenCotizador(f);else if(what==='car-pdf')bacOpenCar(f);else if(what==='car-word')bacOpenCar(f,true);};
- if(action==='bac-new')openBacForm();
- else if(action==='bac-edit')openBacForm(id);
+ if(action==='bac-new')openBacForm('',b.dataset.part);
+ else if(action==='bac-edit')openBacForm(id,b.dataset.part);
  else if(['bac-solicitud','bac-cotizador','bac-car-pdf','bac-car-word'].includes(action))run(rec(),action.slice(4));
  else if(action.startsWith('bac-save-')){const f=saveBacForm();if(f)run(f,action.slice(9));}
  else if(action==='bac-delete'){const f=rec();if(f)openModal('Borrar crédito BAC',`<p>¿Borrar el crédito BAC de <strong>${esc(f.name||f.dui)}</strong>? No se puede deshacer.</p>`,`<button class="btn" data-close>Cancelar</button><button class="btn btn-danger" data-action="bac-delete-confirm" data-id="${esc(f.id)}">Borrar</button>`,460);}

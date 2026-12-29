@@ -379,3 +379,15 @@ html[data-theme="dark"] .ctabs-list [role="tab"].is-active .ctabs-count{backgrou
 .ctabs-soon{padding:1px 7px;border-radius:999px;font-size:10.5px;font-weight:700;letter-spacing:.02em;color:#8A5A00;background:#F3E3BF}
 html[data-theme="dark"] .ctabs-soon{color:#F0CF8C;background:#4A3A17}
 .soon-panel .btn[disabled]{opacity:.45;cursor:not-allowed}
+
+/* Crédito BAC: pestañas Solicitud, Cotizador y Características dentro de la pestaña BAC */
+.bac-subtabs-wrap{margin:0;padding:16px 24px 6px}
+.bac-subhead{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;padding:12px 24px 16px;border-bottom:1px solid var(--line,#e5e0d6)}
+.bac-subhead h3{margin:0 0 2px;font-size:15.5px}
+.bac-doc{display:inline-flex;align-items:center;gap:4px;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700}
+.bac-doc svg{width:13px;height:13px}
+.bac-doc.is-ok{background:#DDF1E4;color:#17643A}
+.bac-doc.is-missing{background:#F6E6C6;color:#7A4E00}
+html[data-theme="dark"] .bac-doc.is-ok{background:#183B27;color:#9FE0B5}
+html[data-theme="dark"] .bac-doc.is-missing{background:#4A3A17;color:#F0CF8C}
+@media(max-width:640px){.bac-subtabs-wrap{padding:12px 14px 4px}.bac-subhead{flex-direction:column;padding:10px 14px 14px}}

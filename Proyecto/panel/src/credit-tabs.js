@@ -28,7 +28,7 @@ function creditTabsPlace(list,animate){
 }
 // Muestra la pestaña elegida; dir: 1 si te moviste a la derecha, -1 a la izquierda, 0 sin animación (al volver a dibujar)
 function creditTabsShow(id,dir=0){
- const view=$('view-financieras'),list=view?.querySelector('.ctabs-list');if(!list)return;
+ const view=$('view-financieras'),list=view?.querySelector('.ctabs-list:not(.bac-subtabs)');if(!list)return;
  const tabs=CREDIT_TABS.filter(t=>view.querySelector(t.sel));if(!tabs.some(t=>t.id===id))id=tabs[0]?.id;
  creditTab=id;
  for(const t of tabs){
@@ -53,22 +53,22 @@ function creditTabsBar(view){
  head?head.insertAdjacentHTML('afterend',bar):view.insertAdjacentHTML('afterbegin',bar);
  for(const t of tabs){const p=view.querySelector(t.sel);p.id=`ctabpanel-${t.id}`;p.setAttribute('role','tabpanel');p.setAttribute('aria-labelledby',`ctab-${t.id}`);p.tabIndex=-1;}
  creditTabsShow(creditTab,0);
- const list=view.querySelector('.ctabs-list');
+ const list=view.querySelector('.ctabs-list:not(.bac-subtabs)');
  if(typeof ResizeObserver==='function')new ResizeObserver(()=>creditTabsPlace(list,false)).observe(list);
  document.fonts?.ready?.then(()=>creditTabsPlace(list,false));
 }
 renderRequests=(base=>function(){base();const view=$('view-financieras');if(view){soonPanels(view);creditTabsBar(view);}})(renderRequests);
 // Al abrir Créditos y entregas el fondo se ubica cuando la pantalla ya se ve (antes mide 0)
-navigate=(base=>route=>{base(route);if(route==='financieras'){const l=document.querySelector('#view-financieras .ctabs-list');if(l)requestAnimationFrame(()=>creditTabsPlace(l,false));}})(navigate);
+navigate=(base=>route=>{base(route);if(route==='financieras'){const l=document.querySelector('#view-financieras .ctabs-list:not(.bac-subtabs)');if(l)requestAnimationFrame(()=>creditTabsPlace(l,false));}})(navigate);
 function creditTabsGo(id){
- const view=$('view-financieras'),order=[...view.querySelectorAll('.ctabs-list [role="tab"]')].map(b=>b.dataset.tab);
+ const view=$('view-financieras'),order=[...view.querySelectorAll('.ctabs-list:not(.bac-subtabs) [role="tab"]')].map(b=>b.dataset.tab);
  const from=order.indexOf(creditTab),to=order.indexOf(id);if(to<0||id===creditTab)return;
  creditTabsShow(id,to>from?1:-1);
 }
-document.addEventListener('click',e=>{const b=e.target.closest('.ctabs-list [role="tab"]');if(b)creditTabsGo(b.dataset.tab);});
+document.addEventListener('click',e=>{const b=e.target.closest('.ctabs-list:not(.bac-subtabs) [role="tab"]');if(b)creditTabsGo(b.dataset.tab);});
 // Teclado: flechas, Inicio y Fin cambian de pestaña
 document.addEventListener('keydown',e=>{
- const b=e.target.closest?.('.ctabs-list [role="tab"]');if(!b)return;
+ const b=e.target.closest?.('.ctabs-list:not(.bac-subtabs) [role="tab"]');if(!b)return;
  const all=[...b.parentElement.querySelectorAll('[role="tab"]')],i=all.indexOf(b);
  const j={ArrowRight:i+1,ArrowLeft:i-1,Home:0,End:all.length-1}[e.key];if(j===undefined)return;
  e.preventDefault();const t=all[(j+all.length)%all.length];creditTabsGo(t.dataset.tab);t.focus();
