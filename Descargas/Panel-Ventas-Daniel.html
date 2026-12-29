@@ -84582,7 +84582,7 @@ const INITIAL_BACKUP={
   ],
   "exportedAt": "2026-11-03T22:40:58.600Z"
 };
-const REAL_KEY='tvs-daniel-panel-v1';let demo=false,storageBroken=false,rawBroken='',models=[],logo='',api=null,toastTimer,pdfUrl='',pdfGeneration=0;
+const REAL_KEY='tvs-daniel-panel-v1';let demo=false,storageBroken=false,rawBroken='',brokenReason='',models=[],logo='',api=null,toastTimer,pdfUrl='',pdfGeneration=0;
 const key=()=>demo?REAL_KEY+'-demo':REAL_KEY;
 function validateDB(v){
  v=migrateDB(v);
@@ -84607,7 +84607,7 @@ function validateDB(v){
  validateCreditForms(v);
  return v;
 }
-function loadDB(){try{const raw=localStorage.getItem(key());storageBroken=false;rawBroken='';return raw?validateDB(JSON.parse(raw)):(!demo&&INITIAL_BACKUP?validateDB(clone(INITIAL_BACKUP)):freshDB());}catch(err){storageBroken=true;try{rawBroken=localStorage.getItem(key())||'';}catch{}return freshDB();}}
+function loadDB(){try{const raw=localStorage.getItem(key());storageBroken=false;rawBroken='';brokenReason='';return raw?validateDB(JSON.parse(raw)):(!demo&&INITIAL_BACKUP?validateDB(clone(INITIAL_BACKUP)):freshDB());}catch(err){storageBroken=true;brokenReason=err instanceof SyntaxError?'El archivo de datos está cortado o dañado.':String(err.message||err);try{rawBroken=localStorage.getItem(key())||'';}catch{}return freshDB();}}
 // Monthly customer and salary control. Shares the original client/sale records.
 const LEADS_BATCH = {
   "id": "leads-2e34d59dc807e0467afb",
@@ -89987,6 +89987,54 @@ document.addEventListener('keydown',e=>{
 });
 
 let db=loadDB();
+// Reparar: deja todo lo que sí es válido y aparta solo los registros que el panel no puede leer
+let fixedNames=null;
+// Cliente con un dato fuera de lo normal: se corrige en vez de apartarlo
+function fixClient(c){
+ if(!c||typeof c!=='object')return null;const d=new Date().toISOString(),str=(x,m)=>typeof x==='string'?x.slice(0,m):'';
+ const name=str(c.name,150).trim()||str(c.phone,50).trim();if(!name)return null;
+ const id=typeof c.id==='string'&&/^[\w-]{1,100}$/.test(c.id)?c.id:uid();
+ return {...c,id,name,phone:str(c.phone,50),stage:STAGES.includes(c.stage)?c.stage:STAGES[0],source:SOURCES.includes(c.source)?c.source:SOURCES[SOURCES.length-1],nextFollow:typeof c.nextFollow==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(c.nextFollow)&&!isNaN(Date.parse(c.nextFollow))?c.nextFollow:'',notes:str(c.notes,10000),history:Array.isArray(c.history)?c.history.filter(h=>h&&typeof h.text==='string'&&typeof h.at==='string').map(h=>({...h,text:h.text.slice(0,2000),at:h.at.slice(0,100)})):[{at:d,text:'Datos corregidos al reparar el panel.'}]};
+}
+function salvageDB(raw){
+ fixedNames=[];let cur;try{cur=JSON.parse(raw);}catch{return null;}
+ if(!cur||typeof cur!=='object')return null;
+ const base=freshDB(),dropped={};
+ if(cur.schema!==base.schema||cur.version!==base.version){cur.schema=base.schema;cur.version=base.version;}
+ const ok=v=>{try{validateDB(clone(v));return '';}catch(e){return String(e.message||e);}};
+ for(let round=0;round<40;round++){
+  const err=ok(cur);if(!err)return {db:validateDB(clone(cur)),dropped,fixed:fixedNames};
+  let fixed=false;
+  for(const k of Object.keys(cur)){
+   if(!Array.isArray(cur[k])||!cur[k].length)continue;
+   if(ok({...cur,[k]:[]})===err)continue; // esta lista no es la del problema
+   let fx;const keep=[],seen=new Set(),without=ok({...cur,[k]:[]});
+   // Un registro se queda si no agrega un error nuevo (otros problemas se arreglan en la siguiente vuelta)
+   for(const it of cur[k]){if(it&&typeof it.id==='string'&&!seen.has(it.id)&&ok({...cur,[k]:[it]})===without){keep.push(it);seen.add(it.id);}else if(k==='clients'&&(fx=fixClient(it))&&!seen.has(fx.id)&&ok({...cur,[k]:[fx]})===without){keep.push(fx);seen.add(fx.id);(fixedNames??=[]).push(fx.name);}else(dropped[k]??=[]).push(it);}
+   if(keep.length<cur[k].length){cur={...cur,[k]:keep};fixed=true;break;}
+  }
+  if(fixed)continue;
+  // Ajustes o datos generales dañados: se completan con los valores de fábrica
+  const st={...base.settings};for(const [n,v] of Object.entries(cur.settings||{}))if(typeof v===typeof st[n])st[n]=v;
+  if(!['light','dark'].includes(st.theme))st.theme='light';if(!Number.isInteger(st.validDays)||st.validDays<1||st.validDays>365)st.validDays=base.settings.validDays;
+  const next={...cur,settings:st,revision:Number.isInteger(cur.revision)&&cur.revision>=0?cur.revision:0};
+  for(const k of Object.keys(base))if(Array.isArray(base[k])&&!Array.isArray(next[k]))next[k]=[];
+  if(JSON.stringify(next)===JSON.stringify(cur))return null;cur=next;
+ }
+ return null;
+}
+const DROP_NAMES={clients:'Clientes',quotes:'Cotizaciones',requests:'Solicitudes',stock:'Motos del inventario',sales:'Ventas',campaigns:'Campañas',postSales:'Seguimientos de posventa',creditForms:'Créditos de Crediopciones',flexiForms:'Créditos de Monge',bacForms:'Créditos BAC',deliveryForms:'Entregas'};
+function repairData(){
+ if(!rawBroken){toast('No hay datos dañados para reparar.',true);return;}
+ const r=salvageDB(rawBroken);
+ if(!r){toast('No se pudo reparar: el archivo está cortado. Probá «Recuperar guardado anterior» o restaurá tu último respaldo.',true);navigate('ajustes');return;}
+ const lost=Object.entries(r.dropped).map(([k,l])=>`<li>${esc(DROP_NAMES[k]||k)}: ${l.length}${k==='clients'?' ('+esc(l.map(c=>c?.name||'sin nombre').slice(0,5).join(', '))+')':''}</li>`).join('');
+ const fixedTxt=r.fixed?.length?`<p class="subtext">${r.fixed.length===1?'Se corrige 1 cliente':'Se corrigen '+r.fixed.length+' clientes'} con un dato fuera de lo normal: ${esc(r.fixed.slice(0,5).join(', '))}${r.fixed.length>5?'…':''}.</p>`:'';
+ const v=r.db;
+ openModal('Reparar mis datos',`<p>Se pueden recuperar <strong>${v.clients.length} clientes</strong>, <strong>${v.quotes.length} cotizaciones</strong>, <strong>${v.sales.length} ventas</strong>${(v.creditForms||[]).length?` y <strong>${v.creditForms.length} créditos</strong>`:''}.</p>${lost?`<p>Quedan aparte, porque el panel no los puede leer:</p><ul class="subtext">${lost}</ul>`:'<p class="subtext">No se pierde ningún registro.</p>'}${fixedTxt}<p class="subtext">Primero se descarga una copia completa de los datos tal como están, para que no se pierda nada.</p><div class="row-actions" style="margin-top:18px"><button class="btn" id="repair-backup">1. Descargar copia completa</button><button class="btn btn-primary" id="repair-confirm" disabled>2. Reparar y abrir</button></div>`);
+ $('repair-backup').onclick=()=>{download('Datos-panel-sin-reparar-'+today()+'.json',rawBroken,'application/json');$('repair-confirm').disabled=false;};
+ $('repair-confirm').onclick=()=>{if(commit(clone(v),'Datos reparados. Ya podés guardar normalmente.',true))$('modal').close();};
+}
 try{const t=localStorage.getItem(REAL_KEY+'.tema');if(storageBroken&&(t==='dark'||t==='light'))db.settings.theme=t;}catch{}
 const ui={route:'resumen',clientMonth:db.clients.reduce((latest,c)=>recordDate(c).slice(0,7)>latest?recordDate(c).slice(0,7):latest,'')||month(),clientSearch:'',clientStage:'',clientArchive:'active',quoteSearch:'',quoteStatus:'',stockType:'',sheetId:'apache-rtr-160-2v-refresh',sheetSearch:'',requestStatus:'',reportMonth:month(),quoteClientId:'',quoteStockId:'',quoteMode:'credit',quoteNote:'',quoteValidUntil:'',template:'seguimiento',messageClientId:''};
 const client=id=>db.clients.find(c=>c.id===id);
@@ -89997,7 +90045,7 @@ const dueClients=()=>db.clients.filter(c=>!c.archived&&!['Vendido','No continuó
 function toast(text,error=false){clearTimeout(toastTimer);$('toast').textContent=text;$('toast').classList.toggle('error',error);$('toast').hidden=false;toastTimer=setTimeout(()=>$('toast').hidden=true,4500);}
 function commit(next,text='Cambios guardados',force=false){
  next=migrateDB(next);captureMonthPlans(next);
- if(storageBroken&&!force){toast('Recuperá un respaldo desde Ajustes antes de guardar nuevos registros.',true);return false;}
+ if(storageBroken&&!force){toast('Tus datos guardados no se pudieron leer. Tocá «Reparar mis datos» en el aviso de arriba.',true);return false;}
  try{
   const currentRaw=localStorage.getItem(key());
   if(currentRaw&&!force){const latest=JSON.parse(currentRaw);if(latest.revision!==db.revision){db=validateDB(latest);render();toast('Otra pestaña actualizó los datos. Revisá el cambio y volvé a intentarlo.',true);return false;}}
@@ -90025,7 +90073,7 @@ function render(){
  const target=NAV.find(n=>n[0]===ui.route)||NAV[0];$('current-section').textContent=target[1];$('advisor-sidebar').textContent=db.settings.advisor;
  $('main-nav').innerHTML=NAV.map(([id,title,ico,group],i)=>(group!==NAV[i-1]?.[3]?`<div class="sidebar-label nav-group">${esc(group)}</div>`:'')+`<a href="#${id}" class="nav-item${id===ui.route?' active':''}"${id===ui.route?' aria-current="page"':''}>${icon(ico)}${esc(title)}${id==='clientes'&&dueClients().length?`<span class="nav-count">${dueClients().length}</span>`:''}</a>`).join('');
  $('demo-banner').hidden=!demo;$('save-indicator').innerHTML=`<i></i> ${demo?'Datos de demostración':'Guardado en esta PC'}`;
- $('storage-banner').hidden=!storageBroken;$('storage-banner').textContent='No se pudo leer el almacenamiento del panel. Tus datos anteriores no se sobrescribirán. Abrí Respaldo y ajustes para recuperar una copia.';
+ $('storage-banner').hidden=!storageBroken;if(storageBroken)$('storage-banner').innerHTML=`<span>No se pudieron leer tus datos guardados${brokenReason?` (${esc(brokenReason)})`:''}. No se sobrescriben: el panel no guarda nada hasta repararlos.</span> <button class="btn btn-small" data-action="repair-data">Reparar mis datos</button>`;
  for(const [id]of NAV)$('view-'+id).hidden=id!==ui.route;
  ({resumen:renderHome,oficina:renderOffice,clientes:renderClients,cotizar:renderCalculator,cotizaciones:renderQuotes,financieras:renderRequests,inventario:renderStock,fichas:renderTechnicalSheets,mensajes:renderMessages,posventa:renderPostSales,reportes:renderReports,ajustes:renderSettings}[ui.route]||renderHome)();
  officeVisibility();
@@ -90105,7 +90153,7 @@ function renderReports(){
  const sales=db.sales.filter(s=>s.date.startsWith(ui.reportMonth)),campaigns=db.campaigns.filter(c=>c.date.startsWith(ui.reportMonth)),revenue=sales.reduce((n,s)=>n+s.amount,0),spend=campaigns.reduce((n,c)=>n+c.spend,0),commission=sales.reduce((n,s)=>n+s.commission,0);
  $('view-reportes').innerHTML=heading('Ventas y publicidad','Mirá tus resultados con ventas e inversiones que hayas registrado.',button('+ Campaña','new-campaign')+button('+ Registrar venta','new-sale','',true))+`<div class="toolbar"><label class="subtext" for="report-month">Mes del reporte</label><input style="width:175px" type="month" id="report-month" value="${ui.reportMonth}"><span style="flex:1"></span>${button('Exportar ventas CSV','export-sales')}</div><div class="metrics">${metric('Ventas registradas',sales.length,'Entregas del mes seleccionado','bike')}${metric('Monto vendido',money(revenue),'Suma de precios de venta','chart')}${metric('Inversión publicitaria',money(spend),'Campañas del mes','chat')}${metric('Comisiones registradas',money(commission),'Importes ingresados por vos','document')}</div><div class="card"><div class="card-head"><h2>Campañas y resultados</h2><span class="subtext">Las ventas se atribuyen al registrar su campaña.</span></div><div class="table-wrap">${campaigns.length?`<table><thead><tr><th>Campaña</th><th>Inversión</th><th>Consultas</th><th>Ventas atribuidas</th><th>Costo por venta</th><th></th></tr></thead><tbody>${campaigns.map(c=>{const count=db.sales.filter(s=>s.campaignId===c.id).length;return `<tr><td><strong>${esc(c.name)}</strong><small>${esc(c.channel)} · ${esc(fmtDate(c.date))}</small></td><td>${money(c.spend)}</td><td>${num(c.consultations)}</td><td>${count}</td><td>${count?money(c.spend/count):'—'}</td><td><div class="table-actions">${button('Editar','edit-campaign',c.id)}</div></td></tr>`;}).join('')}</tbody></table>`:empty('Medí tu próxima pauta','Registrá la inversión, las consultas y las ventas que se originen en cada campaña.')}</div></div><div class="card" style="margin-top:22px"><div class="card-head"><h2>Ventas del mes</h2>${badge(sales.length+(sales.length===1?' venta':' ventas'),'green')}</div><div class="table-wrap">${sales.length?`<table><thead><tr><th>Cliente</th><th>Moto</th><th>Fecha</th><th>Precio de venta</th><th>Origen</th><th></th></tr></thead><tbody>${[...sales].reverse().map(s=>`<tr><td><strong>${esc(client(s.clientId)?.name||'Cliente')}</strong></td><td>${esc(stock(s.stockId)?.label||'Moto')}</td><td>${esc(fmtDate(s.date))}</td><td>${money(s.amount)}</td><td>${esc(s.source)}<small>${esc(db.campaigns.find(c=>c.id===s.campaignId)?.name||'Sin campaña atribuida')}</small></td><td><div class="table-actions">${button('Editar','edit-sale',s.id)}</div></td></tr>`).join('')}</tbody></table>`:empty('Todavía no hay ventas registradas este mes','Registrá una venta para incluirla en el reporte.')}</div></div>`;
 }
-function renderSettings(){const s=db.settings;$('view-ajustes').innerHTML=heading('Respaldo y ajustes','Tus datos de asesor y las copias para recuperar tu trabajo.')+`<div class="two-col"><form class="card" data-form="settings"><div class="card-head"><h2>Datos del asesor</h2></div><div class="card-body"><div class="form-grid">${field('Nombre del asesor','advisor','text',s.advisor,true)}${field('Agencia','agency','text',s.agency,true)}${field('WhatsApp del asesor','phone','tel',s.phone)}${field('Ubicación','location','text',s.location)}${field('Validez de cotización · días','validDays','number',s.validDays)}<div class="field"><label for="settings-theme">Apariencia</label><select id="settings-theme" name="theme">${options([['light','Clara'],['dark','Oscura']],s.theme)}</select></div></div><button class="btn btn-primary" type="submit" style="margin-top:22px">Guardar ajustes</button></div></form><div><div class="card"><div class="card-head"><h2>Tus respaldos</h2>${icon('download')}</div><div class="card-body"><p class="subtext">Los registros se guardan en este navegador. Exportá un respaldo para recuperarlos o moverlos a otra PC. El archivo HTML contiene la aplicación; el JSON contiene tus registros.</p><div class="inline-cards"><div class="mini-card"><span>Clientes</span><strong>${db.clients.length}</strong></div><div class="mini-card"><span>Cotizaciones</span><strong>${db.quotes.length}</strong></div></div><div class="row-actions" style="margin-top:20px">${button('Exportar respaldo JSON','export-json','',true)}${button('Importar respaldo','import-json')}</div><div class="row-actions" style="margin-top:12px">${button('Recuperar guardado anterior','recover-previous')}${storageBroken?button('Descargar datos anteriores','export-raw'):''}</div><p class="subtext" style="margin-top:16px">El cotizador anterior está conservado en el ZIP de respaldo original del 21 de octubre de 2026.</p></div></div><div class="card" style="margin-top:22px"><div class="card-head"><h2>Explorá sin llenar tu agenda</h2></div><div class="card-body"><p class="subtext">La demostración usa un espacio separado con ejemplos ficticios.</p><div class="row-actions" style="margin-top:16px">${demo?button('Volver a mis datos','exit-demo'):button('Abrir demostración','enter-demo')}</div></div></div></div></div>`;}
+function renderSettings(){const s=db.settings;$('view-ajustes').innerHTML=heading('Respaldo y ajustes','Tus datos de asesor y las copias para recuperar tu trabajo.')+`<div class="two-col"><form class="card" data-form="settings"><div class="card-head"><h2>Datos del asesor</h2></div><div class="card-body"><div class="form-grid">${field('Nombre del asesor','advisor','text',s.advisor,true)}${field('Agencia','agency','text',s.agency,true)}${field('WhatsApp del asesor','phone','tel',s.phone)}${field('Ubicación','location','text',s.location)}${field('Validez de cotización · días','validDays','number',s.validDays)}<div class="field"><label for="settings-theme">Apariencia</label><select id="settings-theme" name="theme">${options([['light','Clara'],['dark','Oscura']],s.theme)}</select></div></div><button class="btn btn-primary" type="submit" style="margin-top:22px">Guardar ajustes</button></div></form><div><div class="card"><div class="card-head"><h2>Tus respaldos</h2>${icon('download')}</div><div class="card-body"><p class="subtext">Los registros se guardan en este navegador. Exportá un respaldo para recuperarlos o moverlos a otra PC. El archivo HTML contiene la aplicación; el JSON contiene tus registros.</p><div class="inline-cards"><div class="mini-card"><span>Clientes</span><strong>${db.clients.length}</strong></div><div class="mini-card"><span>Cotizaciones</span><strong>${db.quotes.length}</strong></div></div><div class="row-actions" style="margin-top:20px">${button('Exportar respaldo JSON','export-json','',true)}${button('Importar respaldo','import-json')}</div><div class="row-actions" style="margin-top:12px">${button('Recuperar guardado anterior','recover-previous')}${storageBroken?button('Reparar mis datos','repair-data',  '',true)+button('Descargar datos anteriores','export-raw'):''}</div><p class="subtext" style="margin-top:16px">El cotizador anterior está conservado en el ZIP de respaldo original del 21 de octubre de 2026.</p></div></div><div class="card" style="margin-top:22px"><div class="card-head"><h2>Explorá sin llenar tu agenda</h2></div><div class="card-body"><p class="subtext">La demostración usa un espacio separado con ejemplos ficticios.</p><div class="row-actions" style="margin-top:16px">${demo?button('Volver a mis datos','exit-demo'):button('Abrir demostración','enter-demo')}</div></div></div></div></div>`;}
 function field(label,name,type='text',value='',full=false,required=false){return `<div class="field${full?' full':''}"><label for="f-${name}">${esc(label)}</label><input id="f-${name}" name="${name}" type="${type}" value="${esc(value)}"${required?' required':''}${type==='number'?' min="0" step="0.01"':''}${type==='text'?' maxlength="250"':''}></div>`;}
 function selectField(label,name,html,full=false){return `<div class="field${full?' full':''}"><label for="f-${name}">${esc(label)}</label><select id="f-${name}" name="${name}">${html}</select></div>`;}
 function areaField(label,name,value='',full=true){return `<div class="field${full?' full':''}"><label for="f-${name}">${esc(label)}</label><textarea id="f-${name}" name="${name}" maxlength="3000">${esc(value)}</textarea></div>`;}
@@ -90181,7 +90229,7 @@ document.addEventListener('click',async e=>{
  else if(action==='new-postsale')editPostSale();else if(action==='edit-postsale')editPostSale(id);else if(action==='complete-postsale'){const p=clone(db.postSales.find(p=>p.id===id));p.done=true;upsert('postSales',p,'Seguimiento marcado como realizado.');}
  else if(action==='new-sale')editSale();else if(action==='sale-client')editSale('',id);else if(action==='edit-sale')editSale(id);else if(action==='new-campaign')editCampaign();else if(action==='edit-campaign')editCampaign(id);
  else if(action==='choose-template'){ui.template=id;renderMessages();}else if(action==='copy-message')await copyText($('message-text').value);else if(action==='open-whatsapp')openWhatsApp(client(ui.messageClientId),$('message-text').value);
- else if(action==='export-json')exportJSON();else if(action==='export-clients')exportCSV('clients');else if(action==='export-sales')exportCSV('sales');else if(action==='export-raw')download('Datos-anteriores-'+today()+'.json',rawBroken,'application/json');else if(action==='import-json'){$('restore-file').value='';$('restore-file').click();}
+ else if(action==='export-json')exportJSON();else if(action==='export-clients')exportCSV('clients');else if(action==='export-sales')exportCSV('sales');else if(action==='repair-data')repairData();else if(action==='export-raw')download('Datos-anteriores-'+today()+'.json',rawBroken,'application/json');else if(action==='import-json'){$('restore-file').value='';$('restore-file').click();}
  else if(action==='recover-previous'){try{const raw=localStorage.getItem(key()+'.anterior');if(!raw)throw new Error('Todavía no hay un guardado anterior para recuperar.');importPrompt(JSON.parse(raw),'anterior');}catch(err){toast(err.message,true);}}
  else if(action==='enter-demo')switchDemo(true);else if(action==='exit-demo')switchDemo(false);
 });
