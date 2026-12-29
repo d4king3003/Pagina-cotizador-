@@ -88456,15 +88456,11 @@ function openBacForm(id='',part=bacPart){
  if(part==='cotizador'&&f.model&&!f.cilindrada){const sp=bacSpecsFor(f.model,f.id);if(sp)for(const k of BAC_SPECS)if(sp[k])f[k]=sp[k];}
  const refs=bacBlankRefs().map((r,i)=>({...r,...(f.refs||[])[i]}));
  bacDraft={id:f.id,part};
- const credits=[...(db.creditForms||[])].sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)));
- const creditOpts=`<option value="">Sin elegir (escribir a mano)</option>`+credits.map(c=>`<option value="${esc(c.id)}"${c.id===f.creditId?' selected':''}>${esc(c.name)} · ${esc(c.model||'sin moto')}</option>`).join('');
  const deps=typeof SV_DEPARTAMENTOS!=='undefined'?SV_DEPARTAMENTOS.map(d=>d.toUpperCase()):[];
- // En el cotizador y las características se puede seguir con un cliente BAC ya ingresado (la solicitud de ese cliente)
- const others=[...(db.bacForms||[])].filter(x=>x.id!==f.id).sort((a,b)=>String(b.updatedAt).localeCompare(String(a.updatedAt)));
- const pick=!id&&part!=='solicitud'&&others.length?`<div class="form-grid"><div class="field full"><label for="bf-bacPick">Usar un cliente BAC ya ingresado · opcional</label><select id="bf-bacPick" data-bac-pick="${part}"><option value="">Nuevo (escribir a mano)</option>${others.map(x=>`<option value="${esc(x.id)}">${esc(x.name||'Sin nombre')} · ${esc(x.model||'sin moto')}</option>`).join('')}</select><small>Se abre con los datos que ya tiene: solo completás lo que falta.</small></div></div>`:'';
+ const pick=id&&part!=='solicitud'?'':bacSourcePicker(f,part);
  const who=`<div class="form-grid">${bIn('Nombre del cliente','name',f.name,{full:true,upper:true,max:150})}</div>`;
  const sections={
-  solicitud:` ${credits.length?`<div class="form-grid"><div class="field full"><label for="bf-creditId">Copiar de un crédito de Crediopciones · opcional</label><select id="bf-creditId" name="creditId">${creditOpts}</select><small>Se copian nombre, DUI, nacimiento, celular, dirección, trabajo, referencias, moto, precio, prima y plazo.</small></div></div>`:'<input type="hidden" name="creditId" value="">'}
+  solicitud:`${pick}<input type="hidden" name="creditId" value="${esc(f.creditId||'')}">
  <h3 class="section-label">Moto y crédito</h3>
  <div class="form-grid">${bIn('Moto','model',f.model,{list:'bac-models',upper:true,hint:'Elegí la moto del inventario y se ponen el precio y el año.'})}${bIn('Año','year',f.year,{max:10,mode:'numeric'})}
   ${bIn('Precio de contado $','price',f.price,{type:'number'})}${bIn('Prima $','down',f.down,{type:'number'})}
@@ -88553,6 +88549,7 @@ function saveBacForm(){
  const old=next.bacForms.find(f=>f.id===bacDraft?.id);
  if(old){Object.assign(old,rec,{updatedAt:now});rec=old;}
  else{const base=emptyBac();delete base.id;rec=Object.assign(base,{id:uid(),createdAt:now,updatedAt:now},rec);next.bacForms.push(rec);bacDraft={...bacDraft,id:rec.id};}
+ if(!rec.clientId&&bacDraft?.clientId)rec.clientId=bacDraft.clientId;
  const linked=rec.clientId&&next.clients.some(c=>c.id===rec.clientId);
  if(!linked&&rec.name){const m=bacDupChoice?null:clientDupMatch(rec,next);if(m){bacError('');clientDupConfirm(m,'bac');return null;}}
  bacSyncClient(next,rec,!old,linked?'':bacDupChoice);bacDupChoice='';
@@ -88564,6 +88561,55 @@ function bacRefresh(){
  const form=$('bac-form');if(!form)return;
  const calc=$('bac-calc');if(!calc||!form.price)return;const p=Number(form.price.value)||0,d=Number(form.down?.value)||0;
  if(calc)calc.textContent=p?`Monto a financiar: $${creditMoney(Math.max(0,p-d))}${p?` · prima ${Math.round(d/p*100)}%`:''}`:'Poné el precio y la prima: el monto a financiar se calcula solo.';
+}
+const bacByDate=l=>[...(l||[])].sort((a,b)=>String(b.updatedAt||'').localeCompare(String(a.updatedAt||'')));
+function bacSourcePicker(f,part){
+ const opt=(v,label,sub)=>`<option value="${v}">${esc(label||'Sin nombre')} · ${esc(sub||'sin moto')}</option>`;
+ const bac=bacByDate(db.bacForms).filter(x=>x.id!==f.id),cred=bacByDate(db.creditForms),flexi=bacByDate(db.flexiForms);
+ const linked=new Set([...cred,...flexi,...(db.bacForms||[])].map(x=>x.clientId).filter(Boolean));
+ const clients=[...(db.clients||[])].filter(c=>!c.archived).sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+ const stockLabel=c=>db.stock.find(s=>s.id===c.stockId)?.label||'';
+ const groups=[
+  bac.length&&`<optgroup label="Crédito BAC ya ingresado (${part==='solicitud'?'abre esa solicitud':'trae todo lo de la solicitud'})">${bac.map(x=>opt('bac:'+esc(x.id),x.name,x.model)).join('')}</optgroup>`,
+  cred.length&&`<optgroup label="Crediopciones">${cred.map(x=>opt('credit:'+esc(x.id),x.name,x.model)).join('')}</optgroup>`,
+  flexi.length&&`<optgroup label="Monge · Flexi Cuotas">${flexi.map(x=>opt('flexi:'+esc(x.id),x.name,x.model)).join('')}</optgroup>`,
+  clients.length&&`<optgroup label="Clientes registrados">${clients.map(c=>opt('client:'+esc(c.id),c.name,(stockLabel(c)||c.phone||'')+(linked.has(c.id)?' · con crédito':''))).join('')}</optgroup>`].filter(Boolean);
+ if(!groups.length)return '';
+ const hint=part==='solicitud'?'Se copian los datos que ya tenga: nombre, DUI, teléfonos, dirección, trabajo, referencias, moto, precio, prima y plazo.':'Elegí la solicitud BAC del cliente y se traen sus datos; o copiá de otro crédito o cliente.';
+ return `<div class="form-grid"><div class="field full"><label for="bf-source">Copiar datos de un cliente · opcional</label><select id="bf-source" data-bac-source="${part}"><option value="">Escribir a mano</option>${groups.join('')}</select><small>${hint} Solo se llenan los campos vacíos.</small></div></div>`;
+}
+function bacFromFlexi(c){
+ const refs=bacBlankRefs(),list=(c.refs||[]).filter(r=>r&&r.name),fam=list.filter(r=>/famil|herman|padre|madre|hij|tí|tio|prim|espos|abuel|cuñad/i.test(r.rel||'')),fr=list.filter(r=>!fam.includes(r));
+ [...fr,...fam].slice(0,2).forEach((r,i)=>{refs[i]={name:r.name,home:'',cell:r.phone||'',office:''};});
+ if(fam[0])refs[2]={name:fam[0].name,home:'',cell:fam[0].phone||'',office:''};
+ const address=[c.colonia,c.address].filter(Boolean).join(', ');
+ return {name:c.name||'',dui:c.dui||'',phone:c.phone||'',phoneHome:c.phoneHome||'',phoneWork:c.phoneWork||'',email:c.email||'',address,municipio:c.municipio||'',departamento:c.departamento||'',company:c.company||'',area:c.cargo||'',model:c.model||'',year:String(c.year||''),price:c.price??null,down:c.down??null,months:c.months?String(c.months):'',refs};
+}
+function bacFromClient(c){
+ const own=l=>bacByDate(l).find(x=>x.clientId===c.id);
+ const merged={},put=d=>{for(const [k,v] of Object.entries(d||{}))if(k==='refs'){merged.refs??=bacBlankRefs();v.forEach((r,i)=>{for(const f of ['name','home','cell','office'])if(r[f]&&!merged.refs[i][f])merged.refs[i][f]=r[f];});}else if(v!==null&&v!==''&&(merged[k]===undefined||merged[k]===''||merged[k]===null))merged[k]=v;};
+ const b=own(db.bacForms);if(b){const {id,createdAt,updatedAt,clientId,...rest}=b;put(rest);}
+ const cr=own(db.creditForms);if(cr){put(bacFromCredit(cr));merged.creditId??=cr.id;}
+ const fl=own(db.flexiForms);if(fl)put(bacFromFlexi(fl));
+ const st=db.stock.find(s=>s.id===c.stockId);
+ put({name:c.name||'',dui:c.dui||'',phone:c.phone||'',email:c.email||'',model:st?.label||'',year:st?.year||'',price:st?.price??null});
+ merged.clientId=c.id;return merged;
+}
+function bacSourceData(v){
+ const [type,id]=String(v).split(/:(.*)/s);
+ if(type==='credit'){const c=(db.creditForms||[]).find(x=>x.id===id);return c?{...bacFromCredit(c),creditId:c.id,clientId:c.clientId||''}:null;}
+ if(type==='flexi'){const c=(db.flexiForms||[]).find(x=>x.id===id);return c?{...bacFromFlexi(c),clientId:c.clientId||''}:null;}
+ if(type==='client'){const c=(db.clients||[]).find(x=>x.id===id);return c?bacFromClient(c):null;}
+ return null;
+}
+function bacFillForm(form,data){
+ let n=0;const defs=emptyBac(); // lo que trae el formulario por defecto (plazo 36, etc.) sí se reemplaza
+ for(const [k,v] of Object.entries(data)){const el=form.elements[k];if(k==='refs'||k==='clientId'||k==='id'||!el||el instanceof RadioNodeList||v===null||v===undefined||v===''||typeof v==='object'||(el.value&&el.value!==String(defs[k]??'')))continue;el.value=String(v);n++;}
+ if(data.creditId&&form.elements.creditId&&!form.elements.creditId.value)form.elements.creditId.value=data.creditId;
+ (data.refs||[]).forEach((r,i)=>{for(const k of ['name','home','cell','office']){const el=form.elements[`ref-${i}-${k}`];if(el&&r[k]&&!el.value){el.value=r[k];n++;}}});
+ if(data.clientId&&bacDraft)bacDraft.clientId=data.clientId;
+ form.elements.model?.dispatchEvent(new Event('change',{bubbles:true}));
+ return n;
 }
 function bacFromCredit(c){
  const refs=bacBlankRefs(),fam=(c.famRefs||[]).filter(r=>r.name),fr=(c.friendRefs||[]).filter(r=>r.name);
@@ -88775,7 +88821,9 @@ document.addEventListener('change',e=>{
  const form=e.target.closest?.('#bac-form');if(!form)return;
  if(e.target.name==='creditId'&&e.target.value){const c=(db.creditForms||[]).find(x=>x.id===e.target.value);if(c){const data=bacFromCredit(c);for(const [k,v] of Object.entries(data))if(k!=='refs'&&form.elements[k]&&v!==null&&v!==''&&!form.elements[k].value)form.elements[k].value=v;
   data.refs.forEach((r,i)=>{for(const k of ['name','home','cell','office']){const el=form.elements[`ref-${i}-${k}`];if(el&&r[k]&&!el.value)el.value=r[k];}});}}
- if(e.target.matches?.('[data-bac-pick]')){if(e.target.value)openBacForm(e.target.value,e.target.dataset.bacPick);return;}
+ if(e.target.matches?.('[data-bac-source]')){const v=e.target.value,part=e.target.dataset.bacSource;if(!v)return;
+  if(v.startsWith('bac:'))return openBacForm(v.slice(4),part);
+  const data=bacSourceData(v);if(!data)return;const n=bacFillForm(form,data);bacRefresh();toast(n?`Se copiaron ${n} ${n===1?'dato':'datos'}. Revisá y completá lo que falta.`:'Ese cliente no tiene datos nuevos para copiar.');return;}
  if(e.target.name==='dui'&&form.nit&&!form.nit.value&&e.target.value.replace(/\D/g,'').length===9)form.nit.value=normalizeDUI(e.target.value);
  if(e.target.name==='model'){
   const s=db.stock.find(s=>s.label.toUpperCase()===e.target.value.trim().toUpperCase());if(s){if(s.price&&form.price&&!form.price.value)form.price.value=s.price;if(s.year&&form.year&&!form.year.value)form.year.value=s.year;}
