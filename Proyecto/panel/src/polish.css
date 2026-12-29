@@ -391,3 +391,5 @@ html[data-theme="dark"] .ctabs-soon{color:#F0CF8C;background:#4A3A17}
 html[data-theme="dark"] .bac-doc.is-ok{background:#183B27;color:#9FE0B5}
 html[data-theme="dark"] .bac-doc.is-missing{background:#4A3A17;color:#F0CF8C}
 @media(max-width:640px){.bac-subtabs-wrap{padding:12px 14px 4px}.bac-subhead{flex-direction:column;padding:10px 14px 14px}}
+/* Pestañas centradas (Créditos y entregas y las de BAC) */
+.ctabs{display:flex;justify-content:center}
