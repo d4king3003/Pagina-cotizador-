@@ -1,18 +1,17 @@
 // Créditos y entregas por pestañas: Crediopciones, Flexi Cuotas (Monge) y Entregas de moto en la misma pantalla.
 // El fondo translúcido se desliza hasta la pestaña elegida y el contenido entra desde el lado hacia el que te moviste.
 // Para sumar otra pestaña basta con agregarla a CREDIT_TABS con el selector de su sección.
-// Flexiplan y BAC todavía no tienen documentos: muestran una sección «próximamente» (CREDIT_SOON).
+// Flexiplan todavía no tiene documentos: muestran una sección «próximamente» (CREDIT_SOON).
 const CREDIT_TABS=[
  {id:'crediopciones',label:'Crediopciones',sel:'.credit-panel:not(.flexi-panel):not(.delivery-panel)',count:()=>(db.creditForms||[]).filter(f=>typeof creditInMonth!=='function'||creditInMonth(f)).length,credits:true},
  {id:'flexi',label:'Flexi Cuotas',sub:'Monge',sel:'.flexi-panel',count:()=>(db.flexiForms||[]).filter(f=>typeof creditInMonth!=='function'||creditInMonth(f)).length,credits:true},
  {id:'flexiplan',label:'Flexiplan',sel:'.soon-panel[data-soon="flexiplan"]',count:()=>null},
- {id:'bac',label:'BAC',sel:'.soon-panel[data-soon="bac"]',count:()=>null},
+ {id:'bac',label:'BAC',sel:'.bac-panel',count:()=>(db.bacForms||[]).filter(f=>typeof creditInMonth!=='function'||creditInMonth(f)).length,credits:true,nofilters:true},
  {id:'entregas',label:'Entregas de moto',short:'Entregas',sel:'.delivery-panel',count:()=>(db.deliveryForms||[]).length}
 ];
 let creditTab='crediopciones';
 const CREDIT_SOON=[
- {id:'flexiplan',title:'Ingresar crédito · Flexiplan',text:'Todavía no tenemos los documentos de Flexiplan. Cuando los tengas, aquí vas a ingresar el crédito y preparar sus documentos, igual que en Crediopciones.'},
- {id:'bac',title:'Ingresar crédito · BAC',text:'Todavía no tenemos los documentos de los créditos BAC. Cuando los tengas, aquí vas a ingresar el crédito y preparar sus documentos, igual que en Crediopciones.'}
+ {id:'flexiplan',title:'Ingresar crédito · Flexiplan',text:'Todavía no tenemos los documentos de Flexiplan. Cuando los tengas, aquí vas a ingresar el crédito y preparar sus documentos, igual que en Crediopciones.'}
 ];
 function soonPanels(view){
  if(!view.querySelector('.credit-panel'))return;
@@ -40,7 +39,9 @@ function creditTabsShow(id,dir=0){
  }
  // El mes y los filtros son de los créditos: en Entregas no aplican
  const credits=!!tabs.find(t=>t.id===id)?.credits;
- view.querySelectorAll('.credit-month-bar,.credit-filter-bar').forEach(el=>{el.hidden=!credits;});
+ const tab=tabs.find(t=>t.id===id);
+ view.querySelectorAll('.credit-month-bar').forEach(el=>{el.hidden=!credits;});
+ view.querySelectorAll('.credit-filter-bar').forEach(el=>{el.hidden=!credits||!!tab?.nofilters;});
  creditTabsPlace(list,!!dir&&!reduceMotion());
  // En pantallas chicas la barra se desplaza hasta la pestaña elegida
  const act=list.querySelector('[aria-selected="true"]');if(act&&list.scrollWidth>list.clientWidth)list.scrollTo({left:act.offsetLeft-(list.clientWidth-act.offsetWidth)/2,behavior:dir&&!reduceMotion()?'smooth':'auto'});

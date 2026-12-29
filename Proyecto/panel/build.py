@@ -160,6 +160,20 @@ filler=re.sub(r'/\*[\s\S]*?\*/','',(ROOT/'src/monge-filler.js').read_text())
 filler=''.join(line.strip() for line in filler.splitlines())
 monge_bm='javascript:'+quote(filler,safe="()!*',;:=+-_./~[]{}?&$@<>|^")
 credit_docs+='\n'+(ROOT/'src/flexi-docs.js').read_text().replace('/*FLEXI_ASSETS*/null',json.dumps(flexi_assets)).replace('/*MONGE_FORM*/null',(ROOT/'data/monge-form.json').read_text().strip()).replace("/*MONGE_BOOKMARKLET*/''",json.dumps(monge_bm))
+# Crédito BAC: solicitud escaneada, plantilla de características, logo TVS y fotos de las motos del cotizador
+BAC=ROOT/'assets/bac'
+def bac_photos():
+    src=(ROOT.parent/'originales/Cotizador-TVS-Offline.html').read_text()
+    block=src[src.index('const MODELS = Object.freeze(['):]
+    block=block[:block.index(']);')]
+    return [[m.group(1),m.group(2)] for m in re.finditer(r"label: '([^']+)', image: \"(data:image/[^\"]+)\"",block)]
+bac_assets={'solicitud':['data:image/jpeg;base64,'+base64.b64encode((BAC/f'solicitud-{i}.jpg').read_bytes()).decode() for i in range(1,7)],
+ 'caracteristicas':json.loads((BAC/'caracteristicas.json').read_text()),
+ 'carLogo':'data:image/png;base64,'+base64.b64encode((BAC/'caracteristicas-logo.png').read_bytes()).decode(),
+ 'tvsLogo':'data:image/png;base64,'+base64.b64encode((ROOT/'assets/brand/tvs-logo.png').read_bytes()).decode(),
+ 'photos':bac_photos()}
+assert len(bac_assets['photos'])>=5, 'No se encontraron las fotos de las motos'
+credit_docs+='\n'+(ROOT/'src/bac-docs.js').read_text().replace('/*BAC_ASSETS*/null',json.dumps(bac_assets))
 credit_docs+='\n'+(ROOT/'src/credit-auth.js').read_text().replace("/*MAIL_SIGNATURE*/''",json.dumps(base64.b64encode((ROOT/'assets/brand/firma-correo.png').read_bytes()).decode()))+'\n'+(ROOT/'src/consultas.js').read_text()+'\n'+(ROOT/'src/mejoras.js').read_text()
 # Lector de capturas (OCR) sin internet: se guarda como texto y solo se usa al pegar una captura de SAP.
 OCR=ROOT/'src/vendor/ocr'

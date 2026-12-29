@@ -86,7 +86,7 @@ let creditMonth=today().slice(0,7);
 const creditMonthOf=f=>String(f.createdAt||f.updatedAt||'').slice(0,7);
 const creditInMonth=f=>!creditMonth||creditMonthOf(f)===creditMonth;
 function creditMonthBar(){
- const all=[...(db.creditForms||[]),...(db.flexiForms||[])],n=all.filter(creditInMonth).length,cur=today().slice(0,7);
+ const all=[...(db.creditForms||[]),...(db.flexiForms||[]),...(db.bacForms||[])],n=all.filter(creditInMonth).length,cur=today().slice(0,7);
  return `<div class="toolbar credit-month-bar"><label class="subtext" for="credit-month">Mes de ingreso</label><input type="month" style="width:170px" id="credit-month" value="${esc(creditMonth)}">${creditMonth!==cur?'<button class="btn btn-small" data-action="credit-month-now">Mes actual</button>':''}${creditMonth?'<button class="btn btn-small" data-action="credit-month-all">Todos los meses</button>':''}<span class="subtext">${n===1?'1 crédito':n+' créditos'} · ${esc(creditMonth?monthLabel(creditMonth):'todos los meses')}</span></div>`;
 }
 renderRequests=function(){
