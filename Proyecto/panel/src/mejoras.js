@@ -315,9 +315,20 @@ function creditFilterCounts(){
  creditSearch='';for(const [k] of CREDIT_FILTERS){creditFilter=k;out[k]=all.filter(([f,kind])=>creditRowMatches(f,kind)).length;}
  [creditFilter,creditSearch]=keep;return out;
 }
+let creditFiltersOpen=false;
 function creditFilterBar(){
  const n=creditFilterCounts();
- return `<div class="credit-filter-bar" role="group" aria-label="Filtrar créditos"><div class="credit-chips">${CREDIT_FILTERS.map(([k,l])=>`<button type="button" class="credit-chip${creditFilter===k?' is-on':''}" data-action="credit-filter" data-filter="${k}" aria-pressed="${creditFilter===k}">${esc(l)}<span>${n[k]}</span></button>`).join('')}</div><label class="credit-search">${icon('search')}<input type="search" id="credit-search" placeholder="Buscar por nombre, DUI o teléfono" value="${esc(creditSearch)}" aria-label="Buscar crédito"></label></div>`;
+ return `<div class="credit-filter-bar${creditFiltersOpen?'':' is-collapsed'}" id="credit-filter-chips" role="group" aria-label="Filtrar créditos"${creditFiltersOpen?'':' inert'}><div class="credit-chips">${CREDIT_FILTERS.map(([k,l])=>`<button type="button" class="credit-chip${creditFilter===k?' is-on':''}" data-action="credit-filter" data-filter="${k}" aria-pressed="${creditFilter===k}">${esc(l)}<span>${n[k]}</span></button>`).join('')}</div></div>`;
+}
+// Flechita para mostrar u ocultar los filtros, y el buscador, en la fila del mes
+function creditToolsHTML(){
+ const on=CREDIT_FILTERS.find(([k])=>k===creditFilter&&k!=='all');
+ return `<span class="credit-tools"><button type="button" class="btn btn-small credit-filter-toggle" data-action="credit-filters-toggle" aria-expanded="${creditFiltersOpen}" aria-controls="credit-filter-chips">Filtros${on?`<em>${esc(on[1])}</em>`:''}<svg class="credit-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><label class="credit-search">${icon('search')}<input type="search" id="credit-search" placeholder="Buscar por nombre, DUI o teléfono" value="${esc(creditSearch)}" aria-label="Buscar crédito"></label></span>`;
+}
+function creditToolsSync(){
+ const b=document.querySelector('.credit-filter-toggle'),bar=$('credit-filter-chips');if(!b||!bar)return;
+ b.setAttribute('aria-expanded',creditFiltersOpen);bar.classList.toggle('is-collapsed',!creditFiltersOpen);bar.inert=!creditFiltersOpen;
+ const on=CREDIT_FILTERS.find(([k])=>k===creditFilter&&k!=='all');b.querySelector('em')?.remove();if(on)b.querySelector('svg').insertAdjacentHTML('beforebegin',`<em>${esc(on[1])}</em>`);
 }
 function applyCreditFilter(){
  for(const [sel,kind,forms] of [['.credit-panel:not(.flexi-panel):not(.delivery-panel)','credit',db.creditForms||[]],['.flexi-panel','flexi',db.flexiForms||[]]]){
@@ -334,12 +345,13 @@ function applyCreditFilter(){
 renderRequests=(base=>function(){
  base();
  const bar=document.querySelector('#view-financieras .credit-month-bar');
- if(bar)bar.insertAdjacentHTML('afterend',creditFilterBar());
+ if(bar){bar.insertAdjacentHTML('beforeend',creditToolsHTML());bar.insertAdjacentHTML('afterend',creditFilterBar());}
  applyCreditFilter();
 })(renderRequests);
+document.addEventListener('click',e=>{if(e.target.closest('[data-action="credit-filters-toggle"]')){creditFiltersOpen=!creditFiltersOpen;creditToolsSync();}});
 document.addEventListener('click',e=>{const b=e.target.closest('[data-action="credit-filter"],[data-action="next-done"]');if(!b)return;
  if(b.dataset.action==='next-done')return nextStepDone(b.dataset.kind,b.dataset.id);
- creditFilter=b.dataset.filter;document.querySelectorAll('.credit-chip').forEach(x=>{const on=x.dataset.filter===creditFilter;x.classList.toggle('is-on',on);x.setAttribute('aria-pressed',on);});applyCreditFilter();});
+ creditFilter=b.dataset.filter;document.querySelectorAll('.credit-chip').forEach(x=>{const on=x.dataset.filter===creditFilter;x.classList.toggle('is-on',on);x.setAttribute('aria-pressed',on);});creditToolsSync();applyCreditFilter();});
 document.addEventListener('input',e=>{if(e.target.id==='credit-search'){creditSearch=e.target.value.trim();applyCreditFilter();}});
 
 // 3) Pedir por WhatsApp los documentos que faltan

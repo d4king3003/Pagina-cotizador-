@@ -41,7 +41,7 @@ function creditTabsShow(id,dir=0){
  const credits=!!tabs.find(t=>t.id===id)?.credits;
  const tab=tabs.find(t=>t.id===id);
  view.querySelectorAll('.credit-month-bar').forEach(el=>{el.hidden=!credits;});
- view.querySelectorAll('.credit-filter-bar').forEach(el=>{el.hidden=!credits||!!tab?.nofilters;});
+ view.querySelectorAll('.credit-filter-bar,.credit-tools').forEach(el=>{el.hidden=!credits||!!tab?.nofilters;});
  creditTabsPlace(list,!!dir&&!reduceMotion());
  // En pantallas chicas la barra se desplaza hasta la pestaña elegida
  const act=list.querySelector('[aria-selected="true"]');if(act&&list.scrollWidth>list.clientWidth)list.scrollTo({left:act.offsetLeft-(list.clientWidth-act.offsetWidth)/2,behavior:dir&&!reduceMotion()?'smooth':'auto'});
