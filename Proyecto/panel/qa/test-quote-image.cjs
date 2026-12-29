@@ -68,7 +68,7 @@ const drew=value=>canvases.at(-1).text.some(item=>item.value===value);
  assert.equal(element('details-toggle-label').textContent,'Mostrar intereses y total');
  assert.equal(JSON.parse(storage.get('tvs-daniel-panel-calculator-v1')).detailsVisible,false);
  const hidden=await png(await api.makeImage());
- assert(!drew('Intereses estimados'));assert(!drew('Total estimado a pagar'));assert(drew('Prima total'));
+ assert(!drew('Intereses estimados'));assert(!drew('Total estimado a pagar'));assert(drew('PRIMA O ENGANCHE:'));
  assert(hidden.readUInt32BE(20)<shown.readUInt32BE(20));
  fs.writeFileSync(path.join(root,'qa/quote-image-hidden.png'),hidden);
  assert.equal(api.snapshot().quote.selected.monthly,initial.quote.selected.monthly);

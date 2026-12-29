@@ -199,8 +199,8 @@ async function makePanelQuoteImage(snapshot) {
  if (detailsVisible) {
   text(snapshot.interestLabel || 'Intereses estimados', left, detailsY + 5, 9, '#bacce9');
   text(money(quote.selected.interest), left, detailsY + 28, 14, '#ffffff', 'left', 500);
-  text('Prima total', right, detailsY + 5, 9, '#bacce9', 'right');
-  text(money(quote.initialPayment), right, detailsY + 32, 22, '#e2ecff', 'right');
+  text('PRIMA O ENGANCHE:', right, detailsY + 7, 12, '#ffffff', 'right', 700);
+  text(money(quote.initialPayment), right, detailsY + 33, 24, '#ffffff', 'right', 600);
   text(snapshot.initialNote, right, detailsY + 50, 8, '#bacce9', 'right');
   ctx.strokeStyle = '#829ac050'; ctx.lineWidth = .8;
   const sep = compact ? 62 : 69;
@@ -209,9 +209,11 @@ async function makePanelQuoteImage(snapshot) {
   text('Incluye prima, cuotas y gastos.', left, detailsY + sep + 43, 9, '#bacce9');
   text(money(quote.selected.total), right, detailsY + sep + 38, 24, '#ffd0d8', 'right', 400);
  } else {
-  text('Prima total', left, detailsY + 14, 11, '#d5e2fa', 'left', 500);
-  text(snapshot.initialNote, left, detailsY + 35, 9, '#bacce9');
-  text(money(quote.initialPayment), right, detailsY + 31, 27, '#e2ecff', 'right', 400);
+  // Prima en grande y a la par del monto, para que el cliente la vea
+  text('PRIMA O ENGANCHE:', left, detailsY + 29, 17, '#ffffff', 'left', 700);
+  setFont(17, 700); const primaW = ctx.measureText('PRIMA O ENGANCHE:').width;
+  text(money(quote.initialPayment), left + primaW + 12, detailsY + 30, 30, '#ffffff', 'left', 600);
+  text(snapshot.initialNote, left, detailsY + 46, 9, '#bacce9');
  }
  block(note, pad, cardBottom + (compact ? 22 : 27), content, 10, 15, palette.muted);
  const footerY = cardBottom + (compact ? 24 : 34) + noteLines.length * 15;
