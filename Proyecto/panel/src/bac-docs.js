@@ -311,7 +311,7 @@ function bacSolicitudItems(f){
   T(0,bacDMY(f.solicitudDate||today()),100.1,122.7,14,120),T(0,[ 'TVS',bacUp(f.model).replace(/^TVS\s+/,''),f.year].filter(Boolean).join(' '),335.1,125.4,14,215),
   T(0,bacUp(f.name),183.3,149.2,12,320),T(0,f.dui,75.3,193.3,11,155),T(0,nit,235.6,193.3,11,140),T(0,bacDMY(f.birth),382.3,193.3,11,125),
   T(0,f.phone,120.4,227.6,13,112),T(0,f.phoneWork,282,227.6,13,96),T(0,f.phoneHome,427,227.6,13,80),
-  T(0,bacUp(f.company),178.7,303.2,11,330),T(0,bacUp(f.activity),180,331.5,11,330),T(0,bacDMY(f.jobStart),182.6,352.8,12,58),T(0,bacUp(f.jobTime),341,352.8,12,168),
+  T(0,bacUp(f.company),178.7,303.2,11,330),T(0,bacUp(f.activity),199,331.5,11,310),T(0,bacDMY(f.jobStart),182.6,352.8,12,58),T(0,bacUp(f.jobTime),341,352.8,12,168),
   T(0,bacMoney(f.salary),134.8,411.6,16,95),T(0,bacMoney(f.iva),280,411.6,16,95),T(0,bacMoney(f.remesas),420,411.6,16,85),
   T(0,bacMoney(c.price),121.7,494.1,16,105),T(0,bacMoney(c.down),287.3,494.1,16,90),T(0,c.finance!==null?bacMoney(c.finance):'',382.9,497.5,16,120),
   T(0,bacUp(f.asesor),111.3,721.3,12,205),T(0,bacUp(f.sucursal),340.4,720.6,12,170),
