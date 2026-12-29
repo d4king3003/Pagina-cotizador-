@@ -56,6 +56,7 @@ function validateDB(v){
 }
 function loadDB(){try{const raw=localStorage.getItem(key());storageBroken=false;rawBroken='';return raw?validateDB(JSON.parse(raw)):(!demo&&INITIAL_BACKUP?validateDB(clone(INITIAL_BACKUP)):freshDB());}catch(err){storageBroken=true;try{rawBroken=localStorage.getItem(key())||'';}catch{}return freshDB();}}
 let db=loadDB();
+try{const t=localStorage.getItem(REAL_KEY+'.tema');if(storageBroken&&(t==='dark'||t==='light'))db.settings.theme=t;}catch{}
 const ui={route:'resumen',clientMonth:db.clients.reduce((latest,c)=>recordDate(c).slice(0,7)>latest?recordDate(c).slice(0,7):latest,'')||month(),clientSearch:'',clientStage:'',clientArchive:'active',quoteSearch:'',quoteStatus:'',stockType:'',sheetId:'apache-rtr-160-2v-refresh',sheetSearch:'',requestStatus:'',reportMonth:month(),quoteClientId:'',quoteStockId:'',quoteMode:'credit',quoteNote:'',quoteValidUntil:'',template:'seguimiento',messageClientId:''};
 const client=id=>db.clients.find(c=>c.id===id);
 const stock=id=>db.stock.find(s=>s.id===id);
@@ -258,7 +259,11 @@ document.addEventListener('input',e=>{const t=e.target;if(t.id==='client-search'
 document.addEventListener('change',e=>{const t=e.target,filters={'client-stage-filter':['clientStage',renderClients],'client-archive-filter':['clientArchive',renderClients],'quote-status-filter':['quoteStatus',renderQuotes],'stock-type-filter':['stockType',renderStock],'request-status-filter':['requestStatus',renderRequests],'report-month':['reportMonth',renderReports]};if(filters[t.id]){const [k,fn]=filters[t.id];ui[k]=t.value;fn();}else if(t.id==='quote-client')ui.quoteClientId=t.value;else if(t.id==='quote-stock')chooseQuoteStock(t.value);else if(t.id==='quote-valid-until')ui.quoteValidUntil=t.value;else if(t.id==='message-client'){ui.messageClientId=t.value;renderMessages();}else if(t.id==='saved-quote-status'){const q=clone(db.quotes.find(q=>q.id===t.dataset.id));q.status=t.value;upsert('quotes',q,'Estado actualizado.');}});
 $('restore-file').addEventListener('change',async e=>{const file=e.target.files?.[0];if(!file)return;try{if(file.size>30*1024*1024)throw new Error('El respaldo supera el tamaño admitido de 30 MB.');importPrompt(JSON.parse(await file.text()));}catch(err){toast(err.message,true);}});
 $('menu-toggle').onclick=()=>{$('sidebar').classList.toggle('open');$('sidebar-shade').hidden=!$('sidebar').classList.contains('open');};$('sidebar-shade').onclick=()=>{$('sidebar').classList.remove('open');$('sidebar-shade').hidden=true;};
-$('theme-toggle').onclick=()=>{const next=clone(db);next.settings.theme=next.settings.theme==='dark'?'light':'dark';commit(next,'Apariencia guardada.');};
+// El color de la página no depende de los datos: si no se pueden guardar (almacenamiento dañado o bloqueado), igual cambia
+const THEME_KEY=REAL_KEY+'.tema';
+$('theme-toggle').onclick=()=>{const t=db.settings.theme==='dark'?'light':'dark';try{localStorage.setItem(THEME_KEY,t);}catch{}
+ if(storageBroken){db.settings.theme=t;applyTheme();toast(t==='dark'?'Modo oscuro.':'Modo claro.');return;}
+ const next=clone(db);next.settings.theme=t;if(!commit(next,'Apariencia guardada.')){db.settings.theme=t;applyTheme();}};
 window.addEventListener('hashchange',()=>{ui.route=location.hash.slice(1)||'resumen';navigate(ui.route);});
 window.addEventListener('storage',e=>{if(e.key===key()){db=loadDB();applyTheme();render();toast('Se actualizaron los datos desde otra pestaña.');}});
 window.addEventListener('message',e=>{if(e.source!==$('calculator').contentWindow)return;if(e.data?.type==='tvs-calc-image-fallback'){showCalculatorImage(e.data.blob,e.data.filename);return;}if(e.data?.type==='tvs-calc-ready'){api=$('calculator').contentWindow.TVSCalculator;models=api.models();logo=api.logo();api.setTheme(db.settings.theme);if(ui.route==='inventario'||ui.route==='resumen')render();onCalculatorChange();}if(e.data?.type==='tvs-calc-change'){if(!api)api=$('calculator').contentWindow.TVSCalculator;onCalculatorChange();}if(e.data?.type==='tvs-calc-save')saveQuote();if(e.data?.type==='tvs-calc-height'&&Number.isFinite(e.data.height))$('calculator').style.height=Math.max(700,Math.min(6000,e.data.height))+'px';});
